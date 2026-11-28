@@ -182,7 +182,6 @@ button.flashing-green-tab {
 
 .logo-img {
   height: 38px;
-  filter: invert(1) brightness(0.95) sepia(0.12);
 }
 
 .brand-text h1 {

@@ -187,7 +187,8 @@ export function KredBoard({ G, ctx, moves, playerID, calibrationMode: propCalibr
 
   const isSupportPending = Boolean(G?.pendingSupport);
   const isSupportOwnerMe = isSupportPending && String(G.pendingSupport.ownerId) === String(playerID);
-  const isBureaucracyInteraction = !isSupportPending && (
+  const showBureaucracyOutcomeNotice = currentPhase === 'bureaucracy' && !isSupportPending && Boolean(outcomeNotice) && outcomeNoticeKey !== dismissedOutcomeKey;
+  const isBureaucracyInteraction = !isSupportPending && !showBureaucracyOutcomeNotice && (
     currentPhase === 'bureaucracy' ||
     (G?.pendingPlay?.step === 'challengerReward' && String(playerID) === String(G?.pendingPlay?.successfulChallengerId))
   );
@@ -338,26 +339,39 @@ export function KredBoard({ G, ctx, moves, playerID, calibrationMode: propCalibr
           )}
 
           {!isSupportPending && currentPhase === 'bureaucracy' && (
-            <BureaucracyPanel
-              myPlayer={myPlayer}
-              isMyTurn={isMyTurn}
-              moves={moves}
-              numPlayers={numPlayers}
-              selectedPromotion={bureaucracyBoard.selectedPromotion}
-              highlightedMoveTiers={bureaucracyBoard.highlightedMoveTiers}
-              handlePromoteSelected={bureaucracyBoard.handlePromoteSelected}
-              handleRestoreCred={bureaucracyBoard.handleRestoreCred}
-              G={G}
-              playerID={playerID}
-              expertMode={isExpertMode}
-              effectiveFunding={bureaucracyBoard.effectiveFunding}
-              effectiveCredNotchesLost={bureaucracyBoard.effectiveCredNotchesLost}
-              stagedCount={bureaucracyBoard.stagedActions.length}
-              onResetTurn={bureaucracyBoard.handleResetBureaucracyTurn}
-              onFinishTurn={bureaucracyBoard.handleFinishBureaucracyTurn}
-              onReplayMoves={replayAnimation.triggerPieceWalkReplay}
-              isReplaying={replayAnimation.isReplaying}
-            />
+            showBureaucracyOutcomeNotice ? (
+              <div className="turn-builder-card campaign-action-panel">
+                <OutcomeNoticeCard
+                  notice={outcomeNotice}
+                  getPlayerLabel={getPlayerLabel}
+                  playerID={playerID}
+                  expertMode={isExpertMode}
+                  onDismiss={() => setDismissedOutcomeKey(outcomeNoticeKey)}
+                  waitingLabel={!isMyTurn ? `Waiting for ${getPlayerLabel(ctx?.currentPlayer)}...` : null}
+                />
+              </div>
+            ) : (
+              <BureaucracyPanel
+                myPlayer={myPlayer}
+                isMyTurn={isMyTurn}
+                moves={moves}
+                numPlayers={numPlayers}
+                selectedPromotion={bureaucracyBoard.selectedPromotion}
+                highlightedMoveTiers={bureaucracyBoard.highlightedMoveTiers}
+                handlePromoteSelected={bureaucracyBoard.handlePromoteSelected}
+                handleRestoreCred={bureaucracyBoard.handleRestoreCred}
+                G={G}
+                playerID={playerID}
+                expertMode={isExpertMode}
+                effectiveFunding={bureaucracyBoard.effectiveFunding}
+                effectiveCredNotchesLost={bureaucracyBoard.effectiveCredNotchesLost}
+                stagedCount={bureaucracyBoard.stagedActions.length}
+                onResetTurn={bureaucracyBoard.handleResetBureaucracyTurn}
+                onFinishTurn={bureaucracyBoard.handleFinishBureaucracyTurn}
+                onReplayMoves={replayAnimation.triggerPieceWalkReplay}
+                isReplaying={replayAnimation.isReplaying}
+              />
+            )
           )}
 
           {currentPhase === 'campaign' && (!isSupportPending || outcomeNotice?.type === 'quiet' || outcomeNotice?.type === 'challengeFailed') && (

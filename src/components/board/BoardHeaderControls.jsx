@@ -235,8 +235,7 @@ export function BoardHeaderControls({
     lobbyToolbar.configure({
       logo: {
         src: getAssetUrl('images/logo.png'),
-        alt: 'KRED',
-        invert: true
+        alt: 'KRED'
       },
       manual: {
         label: 'Manual',

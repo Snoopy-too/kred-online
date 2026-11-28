@@ -11,8 +11,7 @@
   "toolbar": {
     "logo": {
       "src": "images/logo.png",
-      "alt": "KRED",
-      "invert": true
+      "alt": "KRED"
     },
     "manual": {
       "label": "Manual",

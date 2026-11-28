@@ -276,7 +276,7 @@ export function SvgBoardCanvas({
                    />
                  ) : (
                    <img
-                     src={getAssetUrl('images/tile_back.svg')}
+                     src={getAssetUrl('images/___.svg')}
                      alt="Tile Played Face-Down"
                      title={isSelfReceiver ? "Click to flip & view tile privately" : isStagedReceiver ? `Tile staged face-down for ${pLabel}` : "Tile Played Face-Down"}
                      className="domino-tile-svg"
@@ -312,7 +312,7 @@ export function SvgBoardCanvas({
                   title={`Bank Spot ${slotIdx + 1} (Face-Down)`}
                 >
                   <img
-                    src={getAssetUrl('images/tile_back.svg')}
+                    src={getAssetUrl('images/___.svg')}
                     alt="Tile Back"
                     className="domino-tile-svg"
                   />

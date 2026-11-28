@@ -14,7 +14,7 @@ export function get5PHotspots() {
     "p1_bank3": { "left": "28.80%", "top": "14.61%", "rot": 123, "scale": 1.3, "transform": "translate(-50%, -50%) rotate(123deg) scale(1.3)" },
     "p1_bank4": { "left": "31.10%", "top": "11.20%", "rot": 123, "scale": 1.3, "transform": "translate(-50%, -50%) rotate(123deg) scale(1.3)" },
     "p1_bank5": { "left": "33.21%", "top": "7.65%", "rot": 123, "scale": 1.3, "transform": "translate(-50%, -50%) rotate(123deg) scale(1.3)" },
-    "p1_dropTile": { "left": "45.81%", "top": "4.60%", "rot": 341, "scale": 1.5, "transform": "translate(-50%, -50%) rotate(341deg) scale(1.5)" },
+    "p1_dropTile": { "left": "45.81%", "top": "4.60%", "rot": 161, "scale": 1.5, "transform": "translate(-50%, -50%) rotate(161deg) scale(1.5)" },
     "p1_cred": { "left": "20.38%", "top": "10.63%", "rot": 308, "scale": 2.25, "transform": "translate(-50%, -50%) rotate(308deg) scale(2.25)" },
 
     "p2_office": { "left": "76.93%", "top": "30.28%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },

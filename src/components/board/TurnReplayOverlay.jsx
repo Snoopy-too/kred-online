@@ -64,7 +64,7 @@ export function TurnReplayOverlay({
           }}
         >
           <img
-            src={getAssetUrl('images/tile_back.svg')}
+            src={getAssetUrl('images/___.svg')}
             alt="Tile Traveling Face-Down"
             className="domino-tile-svg"
           />

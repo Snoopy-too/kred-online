@@ -11,7 +11,7 @@ export function getAssetUrl(path) {
 }
 
 export function getTileImageUrl(tileId) {
-  if (!tileId || tileId === 'HIDDEN') return getAssetUrl('images/tile_back.svg');
+  if (!tileId || tileId === 'HIDDEN') return getAssetUrl('images/___.svg');
   return getAssetUrl(`images/${encodeURIComponent(String(tileId))}.svg`);
 }
 
