@@ -310,6 +310,7 @@ export function KredBoard({ G, ctx, moves, playerID, calibrationMode: propCalibr
               onRestoreCred={(!peekingBoardState && !isSupportPending) ? handleRestoreBoardCred : null}
               expertMode={isExpertMode}
               allowRepeatPiece={isBureaucracyInteraction}
+              currentPhase={historyPeek.hasTiles ? 'campaign' : currentPhase}
             />
           </div>
         </div>

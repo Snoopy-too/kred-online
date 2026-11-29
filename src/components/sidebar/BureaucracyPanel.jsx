@@ -1,6 +1,5 @@
 import React from 'react';
 import { BUREAUCRACY_PRICES, TILES } from '../../domain/types.js';
-import { getTileImageUrl } from '../../utils/assets.js';
 
 function KPrice({ amount, highlighted = false }) {
   return (
@@ -100,33 +99,6 @@ export function BureaucracyPanel({
               ? 'Select a piece on the board to spend your face-down tile funding on 1 action.'
               : 'Click or drag any piece on the board to promote or move it.'}
           </p>
-
-          {!isChallengerReward && facedownTiles.length > 0 && (
-            <div style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '4px',
-              alignItems: 'center',
-              margin: '0 0 10px',
-              padding: '8px',
-              background: 'rgba(66, 54, 46, 0.92)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '8px'
-            }}>
-              {facedownTiles.map((item, idx) => {
-                const tileFunding = TILES[item.tileId]?.funding || 0;
-                return (
-                  <img
-                    key={`${item.tileId}-${idx}`}
-                    src={getTileImageUrl(item.tileId)}
-                    alt={item.tileId === '___' ? '' : `Tile ${item.tileId}`}
-                    title={`Tile ${item.tileId} (K${tileFunding})`}
-                    style={{ width: '32px', height: 'auto', aspectRatio: '2.5 / 5', objectFit: 'contain', flexShrink: 0 }}
-                  />
-                );
-              })}
-            </div>
-          )}
 
           {!isChallengerReward && (
             <>

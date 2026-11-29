@@ -82,13 +82,41 @@ export function HandsPanel({
       ? G.bureaucracyTurnOrder.map(String)
       : Object.keys(G?.players || {}).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
     const turnIndex = G?.bureaucracyTurnIndex ?? 0;
+    const fundingTiles = (myPlayer?.bank || []).filter((item) => item.faceDown && item.tileId && item.tileId !== 'HIDDEN');
 
     return (
       <div className="player-hand-sidebar-card">
-        <div className="hand-card-header" style={{ marginBottom: '8px' }}>
-          <h3>Bureaucracy Funding</h3>
+        <div className="hand-card-header">
+          <h3>Your Available Funding</h3>
         </div>
-        <div className="opponent-rows-container">
+
+        <div className="hand-tiles-grid">
+          {fundingTiles.length > 0 ? (
+            fundingTiles.map((item, idx) => (
+              <div
+                key={`${item.tileId}-${idx}`}
+                className="sidebar-hand-tile"
+                style={{ cursor: 'default' }}
+                title={item.tileId === '___' ? 'Blank Tile' : `Tile ${item.tileId}`}
+              >
+                <img
+                  src={getTileImageUrl(item.tileId)}
+                  alt={item.tileId === '___' ? '' : `Tile ${item.tileId}`}
+                  draggable={false}
+                  className="hand-tile-img"
+                />
+              </div>
+            ))
+          ) : (
+            <p className="status-muted" style={{ gridColumn: '1 / -1', whiteSpace: 'nowrap', margin: 0 }}>No funding tiles.</p>
+          )}
+        </div>
+
+        <div style={{ marginTop: '12px' }}>
+          <div className="hand-card-header" style={{ marginBottom: '8px' }}>
+            <h3>Bureaucracy Funding</h3>
+          </div>
+          <div className="opponent-rows-container">
           {turnOrder.map((pId, idx) => {
             const p = G?.players?.[pId] || {};
             const isMe = String(pId) === String(playerID);
@@ -141,6 +169,7 @@ export function HandsPanel({
               </div>
             );
           })}
+          </div>
         </div>
       </div>
     );

@@ -43,7 +43,8 @@ export function SvgBoardCanvas({
   replayAnimation = null,
   onRestoreCred = null,
   expertMode = false,
-  allowRepeatPiece = false
+  allowRepeatPiece = false,
+  currentPhase = 'campaign'
 }) {
   const {
     isReplaying = false,
@@ -301,6 +302,7 @@ export function SvgBoardCanvas({
 
           if (bTile) {
             if (bTile.faceDown) {
+              if (currentPhase === 'bureaucracy') return null;
               return (
                 <div
                   key={locKey}
