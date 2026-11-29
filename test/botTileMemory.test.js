@@ -177,4 +177,28 @@ describe('Bot tile memory', () => {
     updateBotMemory(midMemHit, G, ctx, '2', getBotPersona('1', { memoryRecall: 0.45 }), () => 0.3);
     assert.equal(midMemHit.knownBanked['-3_'], '1');
   });
+
+  it('remembers 2-tile draft passes and tracks per-match player reputation', () => {
+    const G = makeBaseG();
+    const mem = createBotMemory();
+    const sharpPersona = getBotPersona('2', { memoryRecall: 1.0 });
+
+    // 2-tile draft pass: bot 0 picks '+7-', passes '+8-' to player 1
+    G.players['0'].hand = [];
+    G.draftPacks = { '0': ['+7-', '+8-'], '1': [], '2': [] };
+    G.draftSelectionsThisRound = { '0': '+7-' };
+    updateBotMemory(mem, G, { phase: 'draft', currentPlayer: '0', turn: 1 }, '0', sharpPersona, () => 0.5);
+    assert.equal(mem.knownHands['+8-'], '1');
+
+    // Publicly caught lie increments mover's lie reputation
+    G.lastOutcomeNotice = {
+      type: 'challengeSuccess',
+      challengerId: '2',
+      moverId: '1',
+      receiverId: '0',
+      tileIdPlayed: '+9-'
+    };
+    updateBotMemory(mem, G, { phase: 'campaign', currentPlayer: '1', turn: 2 }, '0', sharpPersona, () => 0.5);
+    assert.equal(mem.reputation['1']?.lies, 1);
+  });
 });

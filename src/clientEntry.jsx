@@ -212,7 +212,8 @@ function KredGameClient({ config }) {
     );
   }
 
-  const showWaiting = metaLoaded && !allSeatsFilled;
+  const isFromParty = Boolean(config?.setupData?.fromParty);
+  const showWaiting = !isFromParty && metaLoaded && !allSeatsFilled;
 
   return (
     <div className="kred-game-root" ref={setModalPortalRoot}>

@@ -40,7 +40,7 @@ export function TurnBuilder({
     titleText = isSmokingGun ? 'Smoking Gun!' : 'Whistle Blown!';
     const isHonest = selectedTileId ? classifyPlay(stagedMoves, selectedTileId, playerID, boardState, community, numPlayers) === 'Honest' : false;
     canFinish = isHonest;
-    finishButtonLabel = 'Finish Turn';
+    finishButtonLabel = 'Confirm';
   } else if (isPenaltyWithdraw) {
     titleText = 'Penalty Withdraw Action';
     const hasLegalWithdraw = !boardState || isMoveTypePossible(MOVE_TYPES.WITHDRAW, playerID, boardState, community, numPlayers);
@@ -66,9 +66,10 @@ export function TurnBuilder({
   const isExpertAutoFinish = expertMode && !isReexecuting && !isPenaltyWithdraw && !isFreeAdvance;
   const isExpertFreeAdvanceNoOptions = expertMode && isFreeAdvance && !hasLegalAdvance && isFullCredibility;
   const isExpertFreeAdvanceAuto = expertMode && isFreeAdvance && !isExpertFreeAdvanceNoOptions;
-  const isReexecNoMovesNeeded = isReexecuting && canFinish && stagedMoves.length === 0;
+  const isExpertReexecNoMoves = expertMode && isReexecuting && canFinish && stagedMoves.length === 0;
+  const isExpertReexecAuto = expertMode && isReexecuting && !isExpertReexecNoMoves;
 
-  const actionsRow = isExpertAutoFinish || isExpertFreeAdvanceAuto || (isReexecuting && !isReexecNoMovesNeeded) ? null : (isReexecNoMovesNeeded || isExpertFreeAdvanceNoOptions) ? (
+  const actionsRow = isExpertAutoFinish || isExpertFreeAdvanceAuto || isExpertReexecAuto ? null : (isExpertReexecNoMoves || isExpertFreeAdvanceNoOptions) ? (
     <div className="turn-actions-row">
       <button
         className="btn btn-primary finish-turn-btn active-finish"
@@ -79,7 +80,7 @@ export function TurnBuilder({
     </div>
   ) : (
     <div className="turn-actions-row">
-      {(!expertMode || isReexecuting) && (isTileSelected || isReceiverSelected || stagedMoves.length > 0 || stagedRewardCred) && (
+      {!expertMode && ((!isReexecuting && (isTileSelected || isReceiverSelected)) || stagedMoves.length > 0 || stagedRewardCred) && (
         <button
           className="btn btn-secondary reset-turn-btn"
           onClick={handleResetTurn}
@@ -130,21 +131,22 @@ export function TurnBuilder({
           <div className="turn-card-header">
             <h3>{titleText}</h3>
           </div>
-          <ul style={{ margin: '6px 0 12px 18px', padding: 0, fontSize: '13px', color: 'var(--text-main)', display: 'flex', flexDirection: 'column', gap: '4px', lineHeight: 1.4 }}>
-            {isPenaltyWithdraw ? (
-              <li>Click a piece on the board to Withdraw.</li>
-            ) : isFreeAdvance ? (
-              <>
-                <li>Select a piece to Advance.</li>
-                <li>Or select your credibility token to restore all credibility.</li>
-              </>
-            ) : (
-              <>
-                <li>Move one or two pieces.</li>
-                <li>Select a tile from your hand and a player to give it to.</li>
-              </>
-            )}
-          </ul>
+          {isFreeAdvance ? (
+            <p style={{ margin: '6px 0 12px', fontSize: '13px', color: 'var(--text-main)', lineHeight: 1.4 }}>
+              Select a piece to Advance, or select your credibility token to restore all credibility.
+            </p>
+          ) : (
+            <ul style={{ margin: '6px 0 12px 18px', padding: 0, fontSize: '13px', color: 'var(--text-main)', display: 'flex', flexDirection: 'column', gap: '4px', lineHeight: 1.4 }}>
+              {isPenaltyWithdraw ? (
+                <li>Click a piece on the board to Withdraw.</li>
+              ) : (
+                <>
+                  <li>Move one or two pieces.</li>
+                  <li>Select a tile from your hand and a player to give it to.</li>
+                </>
+              )}
+            </ul>
+          )}
           {actionsRow}
         </>
       )}

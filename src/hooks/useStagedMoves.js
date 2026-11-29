@@ -82,6 +82,20 @@ export function useStagedMoves({ G, ctx, playerID, moves, numPlayers, currentPha
     }
   };
 
+  const handleDropTileToReceiver = (tileId, receiverId) => {
+    if (!isMyTurn || currentPhase !== 'campaign' || !tileId) return;
+    const targetId = String(receiverId);
+    if (!validReceivers.includes(targetId)) return;
+    if (isExpertLive) {
+      if (activeReceiverId) return;
+      moves?.commitExpertTileDrop?.({ tileId, receiverId: targetId });
+      setSelectedTileId('');
+      return;
+    }
+    setSelectedTileId(tileId);
+    setSelectedReceiverId(targetId);
+  };
+
   const handleResetTurn = () => {
     setSelectedTileId('');
     setSelectedReceiverId('');
@@ -248,7 +262,7 @@ export function useStagedMoves({ G, ctx, playerID, moves, numPlayers, currentPha
       return;
     }
 
-    if (isReexecuting) {
+    if (expertMode && isReexecuting) {
       const nextMoves = [...stagedMoves, newMove];
       if (classifyPlay(nextMoves, tileContext, playerID, G.boardState, G.community, numPlayers) === 'Honest') {
         moves?.reexecuteHonestly?.(nextMoves);
@@ -298,6 +312,7 @@ export function useStagedMoves({ G, ctx, playerID, moves, numPlayers, currentPha
     validReceivers,
     handleSelectTile,
     handleSelectReceiver,
+    handleDropTileToReceiver,
     handleResetTurn,
     handlePieceClick,
     handleDestinationClick,

@@ -122,8 +122,8 @@
 
 .challenger-reward-banner {
   flex-wrap: wrap;
-  background: rgba(200, 155, 60, 0.14);
-  border-color: rgba(200, 155, 60, 0.45);
+  background: rgba(74, 222, 128, 0.14);
+  border-color: rgba(74, 222, 128, 0.5);
 }
 
 .tile-banner-svg {

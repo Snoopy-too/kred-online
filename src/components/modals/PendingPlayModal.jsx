@@ -124,28 +124,19 @@ export function PendingPlayModal({
             const facedownTiles = (myPlayer.bank || []).filter((item) => item.faceDown);
             const tileWord = facedownTiles.length === 1 ? 'tile' : 'tiles';
             return (
-              <div className="reexecute-tile-banner challenger-reward-banner" style={{ flex: 1, margin: 0, padding: '10px', flexDirection: 'column', alignItems: 'stretch', gap: '6px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--accent-gold)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+              <div className="reexecute-tile-banner challenger-reward-banner" style={{ flex: 1, margin: 0, padding: '8px 10px', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'space-between', gap: '5px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                  <span style={{ fontSize: '16px', fontWeight: 900, color: '#4ade80', textTransform: 'uppercase', letterSpacing: '0.5px', lineHeight: 1.15 }}>
                     Choose Reward
                   </span>
-                  {isFullCredibility && (
-                    <button
-                      className="btn btn-secondary"
-                      style={{ padding: '2px 8px', fontSize: '11px' }}
-                      onClick={() => handleAction(() => moves?.claimChallengerCredibility())}
-                    >
-                      Skip Reward
-                    </button>
-                  )}
+                  <span style={{ fontSize: '12px', color: 'var(--text-main)', lineHeight: 1.25 }}>
+                    {isFullCredibility
+                      ? `Spend your face-down bank ${tileWord} on 1 Bureaucracy action below.`
+                      : `Click your credibility token to restore +1 credibility, or spend your face-down bank ${tileWord} on 1 Bureaucracy action below.`}
+                  </span>
                 </div>
-                <span style={{ fontSize: '12px', color: 'var(--text-main)', lineHeight: 1.3 }}>
-                  {isFullCredibility
-                    ? `Spend your face-down bank ${tileWord} on 1 Bureaucracy action below.`
-                    : `Click your credibility token to restore +1 credibility, or spend your face-down bank ${tileWord} on 1 Bureaucracy action below.`}
-                </span>
                 {facedownTiles.length > 0 && (
-                  <div style={{ display: 'flex', flexWrap: 'nowrap', gap: '4px', alignItems: 'center', overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center' }}>
                     {facedownTiles.map((item, idx) => {
                       const tileFunding = TILES[item.tileId]?.funding || 0;
                       return (
@@ -154,11 +145,20 @@ export function PendingPlayModal({
                           src={getTileImageUrl(item.tileId)}
                           alt={item.tileId === '___' ? '' : `Tile ${item.tileId}`}
                           title={`Tile ${item.tileId} (K${tileFunding})`}
-                          style={{ width: '32px', height: 'auto', aspectRatio: '2.5 / 5', objectFit: 'contain', flexShrink: 0 }}
+                          style={{ width: isFullCredibility ? '26px' : '30px', height: 'auto', aspectRatio: '2.5 / 5', objectFit: 'contain', flexShrink: 0 }}
                         />
                       );
                     })}
                   </div>
+                )}
+                {isFullCredibility && (
+                  <button
+                    className="btn btn-danger"
+                    style={{ width: '100%' }}
+                    onClick={() => handleAction(() => moves?.claimChallengerCredibility())}
+                  >
+                    Skip Reward
+                  </button>
                 )}
               </div>
             );

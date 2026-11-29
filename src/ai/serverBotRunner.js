@@ -84,7 +84,7 @@ export function createKredBotManager({ db, port = 4002 }) {
     return { attached: true, botIds };
   }
 
-  async function startBotsForMatch(matchID) {
+  async function startBotsForMatch(matchID, { seatIds } = {}) {
     if (!matchID || !db) throw new Error('Match ID required');
     const { metadata } = await db.fetch(matchID, { metadata: true });
     if (!metadata || metadata.gameName !== 'kred') {
@@ -92,7 +92,8 @@ export function createKredBotManager({ db, port = 4002 }) {
     }
 
     const players = Object.values(metadata.players || {});
-    const openSeats = players.filter((seat) => seat && !seat.name);
+    const allowedSet = Array.isArray(seatIds) ? new Set(seatIds.map(String)) : null;
+    const openSeats = players.filter((seat) => seat && !seat.name && (!allowedSet || allowedSet.has(String(seat.id))));
     const chosenPersonas = pickRandomPersonas(openSeats.length);
     for (let i = 0; i < openSeats.length; i++) {
       const seat = openSeats[i];

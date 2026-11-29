@@ -92,6 +92,12 @@
   height: 4.9cqw;
 }
 
+.piece-pawn-office-img {
+  width: 6.4cqw;
+  height: 6.4cqw;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 3px rgba(255, 255, 255, 0.35));
+}
+
 /* Credibility Token Board Display & Calibration */
 .cred-token-container {
   position: absolute;

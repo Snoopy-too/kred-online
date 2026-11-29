@@ -72,17 +72,16 @@ export function decideReceipt(obs, persona, rng = Math.random) {
       lowFundingBonus -
       obviousLieRisk * (persona?.paranoiaWeight ?? 1.0);
 
-    // At 0 notches lost (Free Advance reward) or 2 notches lost (very low credibility: +2 restore & 0-cred danger),
-    // receivers are significantly more likely to blow the whistle than at 1 notch lost.
+    // Balance credibility recovery against funding greed; avoid reflexive 2-notch whistleblows when a big bribe helps win.
     const credWhistleTerm =
       notchesLost >= 2
-        ? 48 * integrity + 10
+        ? 32 * integrity + 6
         : notchesLost === 0
-          ? 26 * integrity
+          ? 20 * integrity
           : 10 * integrity;
-    const whistleBlowScore = credWhistleTerm + Math.max(0, moverGain) * 1.2;
+    const whistleBlowScore = credWhistleTerm + Math.max(0, moverGain) * 1.25;
 
-    return whistleBlowScore >= keepBribeScore + (rng() - 0.5) * 4
+    return whistleBlowScore >= keepBribeScore + (rng() - 0.5) * 10
       ? { move: 'rejectTile', args: [] }
       : { move: 'acceptTile', args: [] };
   } catch {
@@ -117,22 +116,39 @@ export function decideChallenge(obs, persona, rng = Math.random) {
     const moverKnownToHoldMatch = matchingUnseen.some((id) => knownHands[id] === pp.moverId);
     const prices = BUREAUCRACY_PRICES[obs.numPlayers] || BUREAUCRACY_PRICES[3];
     const ownFunding = getOwnBankedFunding(obs);
+    const hasFacedownBank = (obs.facedownBankTiles || []).length > 0;
     const moverGain = evaluateDomain(obs.boardState, pp.moverId) - evaluateDomain(boardBefore, pp.moverId);
     const moverAfter = evaluateDomain(obs.boardState, pp.moverId);
     const moverWinning = checkVictory(obs.boardState, pp.moverId);
     const notchesLost = obs.players[obs.botId]?.credibilityNotchesLost || 0;
 
-    const rarityPts = Math.min(52, (1 / remainingCopies) * 55);
-    const gainPts = Math.max(0, moverGain) * 1.0;
-    const winPts = moverWinning ? 90 : moverAfter >= 75 ? 20 : 0;
-    const credPts = notchesLost === 0 ? 8 : notchesLost === 1 ? -8 : -42;
-    const fundingPts = Math.min(14, (ownFunding / prices.PROMOTE_OFFICE) * 14);
-    const bribeSuspicion = (obs.players[pp.receiverId]?.credibilityRemaining || 0) === 0 ? 10 : 0;
-    const knownHoldBonus = moverKnownToHoldMatch ? -20 : 0;
-    const suspicion =
-      rarityPts + gainPts + winPts + credPts + fundingPts + bribeSuspicion + knownHoldBonus + (rng() - 0.5) * 14;
+    // Probability mover does NOT hold any of the remaining matching tiles, weighted by hand share
+    const moverHandPlusPlayed = (obs.players[pp.moverId]?.handCount || 0) + 1;
+    const totalOtherHands = Object.entries(obs.players || {}).reduce(
+      (sum, [id, p]) => (id === obs.botId ? sum : sum + (p?.handCount || 0)),
+      1
+    );
+    const moverHandShare = Math.min(0.95, moverHandPlusPlayed / Math.max(1, totalOtherHands));
+    const probNoMatch = Math.pow(1 - moverHandShare, remainingCopies);
+    const rarityPts = probNoMatch * 36;
 
-    const rawThresh = persona?.challengeThreshold ?? 52;
+    const gainPts = Math.max(0, moverGain) * 1.15;
+    const winPts = moverWinning ? 95 : moverAfter >= 75 ? 22 : 0;
+    const credPts = notchesLost === 0 ? 4 : notchesLost === 1 ? -14 : -46;
+    const rewardPayoffPts =
+      hasFacedownBank && ownFunding >= prices.PROMOTE_SEAT
+        ? Math.min(12, 4 + (ownFunding / prices.PROMOTE_OFFICE) * 8)
+        : notchesLost === 0
+          ? -10
+          : 0;
+    const rep = obs.memory?.reputation?.[pp.moverId];
+    const repPts = Math.min(20, (rep?.lies || 0) * 8) - Math.min(12, (rep?.honest || 0) * 5);
+    const bribeSuspicion = (obs.players[pp.receiverId]?.credibilityRemaining || 0) === 0 ? 10 : 0;
+    const knownHoldBonus = moverKnownToHoldMatch ? -22 : 0;
+    const suspicion =
+      rarityPts + gainPts + winPts + credPts + rewardPayoffPts + repPts + bribeSuspicion + knownHoldBonus + (rng() - 0.5) * 18;
+
+    const rawThresh = persona?.challengeThreshold ?? 58;
     const threshold = rawThresh <= 1 ? rawThresh * 100 : rawThresh;
 
     return suspicion >= threshold

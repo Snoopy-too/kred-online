@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { getTileImageUrl } from '../../utils/assets.js';
 
 export function HandsPanel({
@@ -8,11 +8,72 @@ export function HandsPanel({
   currentPhase = 'campaign',
   selectedTileId,
   onSelectTile,
+  onDropTileToReceiver = null,
   disabled = false,
   getPlayerLabel,
   isSolo = false,
   botIds = []
 }) {
+  const [dragTile, setDragTile] = useState(null);
+  const panelRef = useRef(null);
+  const dragRef = useRef(null);
+  const suppressClickUntilRef = useRef(0);
+  const latestRef = useRef({ selectedTileId, onSelectTile, onDropTileToReceiver });
+  latestRef.current = { selectedTileId, onSelectTile, onDropTileToReceiver };
+
+  useEffect(() => {
+    const handlePointerMove = (e) => {
+      const cur = dragRef.current;
+      if (!cur) return;
+      const dist = Math.hypot(e.clientX - cur.startX, e.clientY - cur.startY);
+      if (!cur.isDragging && dist < 6) return;
+      if (!cur.isDragging) {
+        cur.isDragging = true;
+        const { selectedTileId: sel, onSelectTile: pick } = latestRef.current;
+        if (sel !== cur.tileId && pick) pick(cur.tileId);
+      }
+      cur.x = e.clientX;
+      cur.y = e.clientY;
+      setDragTile({ ...cur });
+    };
+
+    const handlePointerUp = (e) => {
+      const cur = dragRef.current;
+      if (!cur) return;
+      dragRef.current = null;
+      if (cur.isDragging) {
+        suppressClickUntilRef.current = performance.now() + 250;
+        const root = panelRef.current?.getRootNode?.() || document;
+        const hits = typeof root.elementsFromPoint === 'function'
+          ? root.elementsFromPoint(e.clientX, e.clientY)
+          : [];
+        const { onDropTileToReceiver: drop } = latestRef.current;
+        for (const el of hits) {
+          const dropEl = el.closest?.('[data-drop-receiver]');
+          const recId = dropEl?.getAttribute('data-drop-receiver');
+          if (recId && drop) {
+            drop(cur.tileId, recId);
+            break;
+          }
+        }
+      }
+      setDragTile(null);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+    };
+  }, []);
+
+  const startTileDrag = (e, tileId) => {
+    if (disabled || !tileId || tileId === 'HIDDEN' || (e.button !== undefined && e.button !== 0)) return;
+    dragRef.current = { tileId, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, isDragging: false };
+  };
   const hand = (myPlayer && myPlayer.hand) || [];
   const botSet = new Set(botIds.map(String));
 
@@ -90,7 +151,7 @@ export function HandsPanel({
     .sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
 
   return (
-    <div className="player-hand-sidebar-card">
+    <div ref={panelRef} className="player-hand-sidebar-card">
       <div className="hand-card-header">
         <h3>Your Hand</h3>
       </div>
@@ -99,27 +160,27 @@ export function HandsPanel({
         {hand.length > 0 ? (
           hand.map((tileId, idx) => {
             const isSelected = selectedTileId === tileId;
+            const isBeingDragged = dragTile?.tileId === tileId;
             return (
               <div
                 key={`${tileId}-${idx}`}
                 className={`sidebar-hand-tile ${isSelected ? 'tile-selected' : ''} ${disabled ? 'tile-disabled' : ''}`}
+                style={{ opacity: isBeingDragged ? 0.35 : undefined, touchAction: disabled ? undefined : 'none' }}
+                onPointerDown={(e) => startTileDrag(e, tileId)}
                 onClick={() => {
+                  if (performance.now() < suppressClickUntilRef.current) return;
                   if (!disabled && onSelectTile) {
                     onSelectTile(tileId);
                   }
                 }}
-                title={tileId === '___' ? 'Click to play Blank Tile' : tileId === 'HIDDEN' ? 'Opponent Tile' : `Click to play Tile ${tileId}`}
+                title={tileId === '___' ? 'Click or drag to play Blank Tile' : tileId === 'HIDDEN' ? 'Opponent Tile' : `Click or drag to play Tile ${tileId}`}
               >
                 <img
                   src={getTileImageUrl(tileId === 'HIDDEN' ? null : tileId)}
                   alt={tileId === '___' ? '' : tileId === 'HIDDEN' ? 'Opponent Tile' : `Tile ${tileId}`}
+                  draggable={false}
                   className="hand-tile-img"
                 />
-                {isSelected && (
-                  <div className="tile-selected-badge-under">
-                    <span>Tile Selected</span>
-                  </div>
-                )}
               </div>
             );
           })
@@ -166,6 +227,26 @@ export function HandsPanel({
             })}
           </div>
         </div>
+      )}
+      {dragTile && (
+        <img
+          src={getTileImageUrl(dragTile.tileId)}
+          alt=""
+          draggable={false}
+          style={{
+            position: 'fixed',
+            left: dragTile.x,
+            top: dragTile.y,
+            transform: 'translate(-50%, -50%) scale(1.08)',
+            width: '48px',
+            height: 'auto',
+            aspectRatio: '2.5 / 5',
+            objectFit: 'contain',
+            pointerEvents: 'none',
+            zIndex: 9999,
+            filter: 'drop-shadow(0 8px 16px rgba(0,0,0,0.65))'
+          }}
+        />
       )}
     </div>
   );

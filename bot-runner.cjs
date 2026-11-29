@@ -29695,7 +29695,9 @@ function createBotMemory() {
     knownBanked: {},
     // { [tileId]: ownerId } remembered as banked this campaign
     knownHands: {},
-    // { [tileId]: ownerId } carried over from previous campaign's banks
+    // { [tileId]: ownerId } carried over from previous campaign's banks or 2-tile draft pass
+    reputation: {},
+    // { [playerId]: { lies: number, honest: number } } per-match observed honesty
     seenEvents: /* @__PURE__ */ new Set()
   };
 }
@@ -29713,9 +29715,19 @@ function updateBotMemory(memory, G2, ctx, botId, persona = null, rng = Math.rand
       targetMap[tileId] = String(ownerId);
     }
   };
+  const recordRep = (eventKey, targetId, field) => {
+    if (targetId === void 0 || targetId === null || String(targetId) === pId) return;
+    if (memory.seenEvents.has(eventKey)) return;
+    memory.seenEvents.add(eventKey);
+    const id = String(targetId);
+    if (!memory.reputation) memory.reputation = {};
+    if (!memory.reputation[id]) memory.reputation[id] = { lies: 0, honest: 0 };
+    memory.reputation[id][field]++;
+  };
   if (phase === "draft" && memory.lastPhase !== "draft") {
     memory.knownBanked = {};
     memory.knownHands = {};
+    memory.reputation = {};
     memory.seenEvents.clear();
   } else if (memory.lastPhase === "bureaucracy" && phase === "campaign") {
     const nextHands = {};
@@ -29729,6 +29741,18 @@ function updateBotMemory(memory, G2, ctx, botId, persona = null, rng = Math.rand
     memory.seenEvents.clear();
   }
   memory.lastPhase = phase;
+  if (phase === "draft") {
+    const myPack = Array.isArray(G2.draftPacks?.[pId]) ? G2.draftPacks[pId] : [];
+    const myPick = G2.draftSelectionsThisRound?.[pId];
+    if (myPack.length === 2 && myPick) {
+      const passedTile = myPack.find((tid) => tid !== myPick);
+      const np = G2.numPlayers || Object.keys(G2.players || {}).length || 3;
+      const nextPlayer = String((parseInt(pId, 10) + 1) % np);
+      if (passedTile) {
+        remember(`draftpass:${passedTile}:${nextPlayer}`, memory.knownHands, passedTile, nextPlayer);
+      }
+    }
+  }
   const pp = G2.pendingPlay;
   if (pp && String(pp.moverId) === pId && pp.tileIdPlayed && pp.tileIdPlayed !== "HIDDEN") {
     const recId = String(pp.receiverId);
@@ -29738,18 +29762,30 @@ function updateBotMemory(memory, G2, ctx, botId, persona = null, rng = Math.rand
       delete memory.knownHands[pp.tileIdPlayed];
     }
   }
+  if (pp && pp.step === "receipt" && String(pp.receiverId) === pId && pp.playType && pp.playType !== "HIDDEN") {
+    const bankLen = G2.players?.[pId]?.bank?.length ?? 0;
+    const field = pp.playType === "Honest" ? "honest" : "lies";
+    recordRep(`rep:receipt:${pp.moverId}:${pp.tileIdPlayed}:${bankLen}`, pp.moverId, field);
+  }
   const notice = G2.lastOutcomeNotice;
-  if (notice && (notice.type === "challengeFailed" || notice.type === "challengeSuccess") && notice.tileIdPlayed && notice.tileIdPlayed !== "HIDDEN") {
+  if (notice && notice.tileIdPlayed && notice.tileIdPlayed !== "HIDDEN") {
     const recId = String(notice.receiverId);
-    if (recId !== pId) {
-      const bankLen = G2.players?.[recId]?.bank?.length ?? 0;
-      remember(
-        `reveal:${notice.type}:${notice.tileIdPlayed}:${notice.moverId}:${recId}:${bankLen}`,
-        memory.knownBanked,
-        notice.tileIdPlayed,
-        recId
-      );
-      delete memory.knownHands[notice.tileIdPlayed];
+    const bankLen = G2.players?.[recId]?.bank?.length ?? 0;
+    if (notice.type === "challengeFailed" || notice.type === "challengeSuccess") {
+      if (recId !== pId) {
+        remember(
+          `reveal:${notice.type}:${notice.tileIdPlayed}:${notice.moverId}:${recId}:${bankLen}`,
+          memory.knownBanked,
+          notice.tileIdPlayed,
+          recId
+        );
+        delete memory.knownHands[notice.tileIdPlayed];
+      }
+    }
+    if (notice.type === "reject" || notice.type === "challengeSuccess") {
+      recordRep(`rep:lie:${notice.type}:${notice.moverId}:${notice.tileIdPlayed}:${bankLen}`, notice.moverId, "lies");
+    } else if (notice.type === "challengeFailed") {
+      recordRep(`rep:honest:${notice.moverId}:${notice.tileIdPlayed}:${bankLen}`, notice.moverId, "honest");
     }
   }
   Object.keys(G2.players || {}).forEach((id) => {
@@ -29872,7 +29908,13 @@ function buildBotObservation(G2, ctx, botId, memory = null) {
       allFaceUpTiles,
       memory?.knownBanked ? Object.keys(memory.knownBanked) : []
     ),
-    memory: memory ? { knownBanked: { ...memory.knownBanked }, knownHands: { ...memory.knownHands } } : { knownBanked: {}, knownHands: {} },
+    memory: memory ? {
+      knownBanked: { ...memory.knownBanked },
+      knownHands: { ...memory.knownHands },
+      reputation: Object.fromEntries(
+        Object.entries(memory.reputation || {}).map(([k2, v2]) => [k2, { ...v2 }])
+      )
+    } : { knownBanked: {}, knownHands: {}, reputation: {} },
     pendingPlay: sanitizePendingPlay(G2?.pendingPlay, G2, pId, me),
     pendingSupport: G2?.pendingSupport ? { ...G2.pendingSupport, validDestinations: [...G2.pendingSupport.validDestinations || []] } : null
   };
@@ -29885,12 +29927,12 @@ var BOT_PERSONAS = Object.freeze({
     name: "Zero",
     title: "The Pragmatist",
     archetype: "Balanced Strategist",
-    bluffThreshold: 0.58,
+    bluffThreshold: 0.56,
     bribeGenerosity: 1,
     greedWeight: 1,
-    integrityWeight: 1.1,
-    challengeThreshold: 52,
-    aggressionWeight: 1.1,
+    integrityWeight: 1.05,
+    challengeThreshold: 58,
+    aggressionWeight: 1.15,
     draftFundingWeight: 1,
     firstPlayerBonus: 12,
     paranoiaWeight: 1,
@@ -29902,33 +29944,33 @@ var BOT_PERSONAS = Object.freeze({
     name: "Vance",
     title: "The Corrupt Baron",
     archetype: "Opportunistic Deceiver",
-    bluffThreshold: 0.35,
-    bribeGenerosity: 1.5,
-    greedWeight: 1.6,
-    integrityWeight: 0.7,
-    challengeThreshold: 72,
-    aggressionWeight: 1.4,
+    bluffThreshold: 0.36,
+    bribeGenerosity: 1.4,
+    greedWeight: 1.35,
+    integrityWeight: 0.78,
+    challengeThreshold: 68,
+    aggressionWeight: 1.35,
     draftFundingWeight: 1.15,
     firstPlayerBonus: 12,
-    paranoiaWeight: 0.6,
-    memoryRecall: 0.45,
+    paranoiaWeight: 0.7,
+    memoryRecall: 0.65,
     thinkingDelayMs: [1e3, 2200]
   },
   "2": {
     id: "2",
     name: "Vale",
-    title: "The Watchdog",
-    archetype: "Rule-Enforcing Watchdog",
-    bluffThreshold: 0.72,
-    bribeGenerosity: 0.75,
-    greedWeight: 0.7,
-    integrityWeight: 1.5,
-    challengeThreshold: 44,
-    aggressionWeight: 1.15,
-    draftFundingWeight: 1,
-    firstPlayerBonus: 14,
-    paranoiaWeight: 1.3,
-    memoryRecall: 0.95,
+    title: "The Opportunist",
+    archetype: "Calculated Opportunist",
+    bluffThreshold: 0.5,
+    bribeGenerosity: 1.1,
+    greedWeight: 1.1,
+    integrityWeight: 1,
+    challengeThreshold: 60,
+    aggressionWeight: 1.25,
+    draftFundingWeight: 1.05,
+    firstPlayerBonus: 13,
+    paranoiaWeight: 0.95,
+    memoryRecall: 0.9,
     thinkingDelayMs: [700, 1400]
   },
   "3": {
@@ -29936,16 +29978,16 @@ var BOT_PERSONAS = Object.freeze({
     name: "Thorne",
     title: "The Strategist",
     archetype: "Calculated Tactician",
-    bluffThreshold: 0.55,
+    bluffThreshold: 0.52,
     bribeGenerosity: 1.1,
     greedWeight: 1.15,
-    integrityWeight: 1.2,
-    challengeThreshold: 48,
+    integrityWeight: 1.1,
+    challengeThreshold: 56,
     aggressionWeight: 1.25,
     draftFundingWeight: 1.05,
     firstPlayerBonus: 13,
-    paranoiaWeight: 1.1,
-    memoryRecall: 0.9,
+    paranoiaWeight: 1.05,
+    memoryRecall: 0.92,
     thinkingDelayMs: [800, 1700]
   },
   "4": {
@@ -29953,19 +29995,32 @@ var BOT_PERSONAS = Object.freeze({
     name: "Mire",
     title: "The Schemer",
     archetype: "High-Risk Bluffer",
-    bluffThreshold: 0.3,
-    bribeGenerosity: 1.35,
-    greedWeight: 1.45,
-    integrityWeight: 0.8,
+    bluffThreshold: 0.34,
+    bribeGenerosity: 1.3,
+    greedWeight: 1.3,
+    integrityWeight: 0.85,
     challengeThreshold: 64,
-    aggressionWeight: 1.35,
+    aggressionWeight: 1.3,
     draftFundingWeight: 1.1,
     firstPlayerBonus: 11,
-    paranoiaWeight: 0.75,
-    memoryRecall: 0.65,
+    paranoiaWeight: 0.8,
+    memoryRecall: 0.75,
     thinkingDelayMs: [900, 1900]
   }
 });
+function applyMatchPersonaDrift(persona, rng = Math.random) {
+  if (!persona || typeof persona !== "object") return persona;
+  const clamp = (v2, lo, hi) => Math.max(lo, Math.min(hi, v2));
+  const jitter = (span) => (rng() - 0.5) * 2 * span;
+  return {
+    ...persona,
+    bluffThreshold: clamp((persona.bluffThreshold ?? 0.5) + jitter(0.08), 0.25, 0.75),
+    greedWeight: clamp((persona.greedWeight ?? 1) + jitter(0.15), 0.7, 1.6),
+    integrityWeight: clamp((persona.integrityWeight ?? 1) + jitter(0.15), 0.65, 1.4),
+    challengeThreshold: clamp((persona.challengeThreshold ?? 60) + jitter(6), 48, 76),
+    bribeGenerosity: clamp((persona.bribeGenerosity ?? 1) + jitter(0.15), 0.75, 1.6)
+  };
+}
 function getBotPersona(botId, overrides = {}) {
   const base = BOT_PERSONAS[String(botId)] || BOT_PERSONAS["0"];
   if (!overrides || typeof overrides !== "object") return { ...base };
@@ -30617,9 +30672,9 @@ function decideReceipt(obs, persona, rng = Math.random) {
     const obviousLieRisk = unseenMatches === 0 ? 25 : moverGain >= 15 ? 12 : 4;
     const lowFundingBonus = funding > 0 ? fundingNeed * (10 + funding * 1.5) * greed : 0;
     const keepBribeScore = funding * 3.5 * greed + lowFundingBonus - obviousLieRisk * (persona?.paranoiaWeight ?? 1);
-    const credWhistleTerm = notchesLost >= 2 ? 48 * integrity + 10 : notchesLost === 0 ? 26 * integrity : 10 * integrity;
-    const whistleBlowScore = credWhistleTerm + Math.max(0, moverGain) * 1.2;
-    return whistleBlowScore >= keepBribeScore + (rng() - 0.5) * 4 ? { move: "rejectTile", args: [] } : { move: "acceptTile", args: [] };
+    const credWhistleTerm = notchesLost >= 2 ? 32 * integrity + 6 : notchesLost === 0 ? 20 * integrity : 10 * integrity;
+    const whistleBlowScore = credWhistleTerm + Math.max(0, moverGain) * 1.25;
+    return whistleBlowScore >= keepBribeScore + (rng() - 0.5) * 10 ? { move: "rejectTile", args: [] } : { move: "acceptTile", args: [] };
   } catch {
     return { move: "acceptTile", args: [] };
   }
@@ -30649,19 +30704,29 @@ function decideChallenge(obs, persona, rng = Math.random) {
     const moverKnownToHoldMatch = matchingUnseen.some((id) => knownHands[id] === pp.moverId);
     const prices = BUREAUCRACY_PRICES[obs.numPlayers] || BUREAUCRACY_PRICES[3];
     const ownFunding = getOwnBankedFunding(obs);
+    const hasFacedownBank = (obs.facedownBankTiles || []).length > 0;
     const moverGain = evaluateDomain(obs.boardState, pp.moverId) - evaluateDomain(boardBefore, pp.moverId);
     const moverAfter = evaluateDomain(obs.boardState, pp.moverId);
     const moverWinning = checkVictory(obs.boardState, pp.moverId);
     const notchesLost = obs.players[obs.botId]?.credibilityNotchesLost || 0;
-    const rarityPts = Math.min(52, 1 / remainingCopies * 55);
-    const gainPts = Math.max(0, moverGain) * 1;
-    const winPts = moverWinning ? 90 : moverAfter >= 75 ? 20 : 0;
-    const credPts = notchesLost === 0 ? 8 : notchesLost === 1 ? -8 : -42;
-    const fundingPts = Math.min(14, ownFunding / prices.PROMOTE_OFFICE * 14);
+    const moverHandPlusPlayed = (obs.players[pp.moverId]?.handCount || 0) + 1;
+    const totalOtherHands = Object.entries(obs.players || {}).reduce(
+      (sum, [id, p2]) => id === obs.botId ? sum : sum + (p2?.handCount || 0),
+      1
+    );
+    const moverHandShare = Math.min(0.95, moverHandPlusPlayed / Math.max(1, totalOtherHands));
+    const probNoMatch = Math.pow(1 - moverHandShare, remainingCopies);
+    const rarityPts = probNoMatch * 36;
+    const gainPts = Math.max(0, moverGain) * 1.15;
+    const winPts = moverWinning ? 95 : moverAfter >= 75 ? 22 : 0;
+    const credPts = notchesLost === 0 ? 4 : notchesLost === 1 ? -14 : -46;
+    const rewardPayoffPts = hasFacedownBank && ownFunding >= prices.PROMOTE_SEAT ? Math.min(12, 4 + ownFunding / prices.PROMOTE_OFFICE * 8) : notchesLost === 0 ? -10 : 0;
+    const rep = obs.memory?.reputation?.[pp.moverId];
+    const repPts = Math.min(20, (rep?.lies || 0) * 8) - Math.min(12, (rep?.honest || 0) * 5);
     const bribeSuspicion = (obs.players[pp.receiverId]?.credibilityRemaining || 0) === 0 ? 10 : 0;
-    const knownHoldBonus = moverKnownToHoldMatch ? -20 : 0;
-    const suspicion = rarityPts + gainPts + winPts + credPts + fundingPts + bribeSuspicion + knownHoldBonus + (rng() - 0.5) * 14;
-    const rawThresh = persona?.challengeThreshold ?? 52;
+    const knownHoldBonus = moverKnownToHoldMatch ? -22 : 0;
+    const suspicion = rarityPts + gainPts + winPts + credPts + rewardPayoffPts + repPts + bribeSuspicion + knownHoldBonus + (rng() - 0.5) * 18;
+    const rawThresh = persona?.challengeThreshold ?? 58;
     const threshold = rawThresh <= 1 ? rawThresh * 100 : rawThresh;
     return suspicion >= threshold ? { move: "challengeTile", args: [] } : { move: "passChallenge", args: [] };
   } catch {
@@ -31024,11 +31089,12 @@ function decideCampaignMove(obs, persona, rng = Math.random) {
     }
     const oppReceivers = validReceivers.filter((id) => id !== botId);
     const minOppBank = oppReceivers.length > 0 ? Math.min(...oppReceivers.map((id) => obs.players[id]?.bankCount || 0)) : 0;
-    let bestChoice = null;
+    const scoredChoices = [];
     let bestUtility = -Infinity;
     for (const cand of pool) {
       const meta = cand.meta;
       const unjustifiedRemove = isHonestRemoveUnjustified(cand, obs, botId);
+      const isWinningMove = checkVictory(cand.afterBoard, botId);
       for (const tileId of hand) {
         const isHonest = meta.honestInHand.has(tileId);
         const funding = TILES[tileId]?.funding || 0;
@@ -31062,10 +31128,31 @@ function decideCampaignMove(obs, persona, rng = Math.random) {
             const bribeTerm = isSelf ? funding * 2 : recCred > 0 ? funding * 2 * bribeGenerosity - weakBribePenalty : -funding * 1.5;
             utility = cand.score * 0.9 + bribeTerm + bankTerm - bluffPenalty - credRisk - plausibilityPenalty - (isSelf ? 0 : recScore * 0.12);
           }
-          utility += (rng() - 0.5) * 3;
-          if (utility > bestUtility) {
-            bestUtility = utility;
-            bestChoice = { tileId, receiverId, moves: cand.moves };
+          if (utility > bestUtility) bestUtility = utility;
+          scoredChoices.push({
+            choice: { tileId, receiverId, moves: cand.moves },
+            utility,
+            isWinningMove
+          });
+        }
+      }
+    }
+    let bestChoice = null;
+    if (scoredChoices.length > 0) {
+      const topChoices = scoredChoices.filter((s2) => s2.utility >= bestUtility - 6);
+      const winningTop = topChoices.find((s2) => s2.isWinningMove);
+      if (winningTop || topChoices.length === 1) {
+        bestChoice = (winningTop || topChoices[0]).choice;
+      } else {
+        const weights = topChoices.map((s2) => Math.exp((s2.utility - bestUtility) / 3));
+        const totalW = weights.reduce((a2, b2) => a2 + b2, 0);
+        let roll = rng() * totalW;
+        bestChoice = topChoices[topChoices.length - 1].choice;
+        for (let i2 = 0; i2 < topChoices.length; i2++) {
+          roll -= weights[i2];
+          if (roll <= 0) {
+            bestChoice = topChoices[i2].choice;
+            break;
           }
         }
       }
@@ -31214,7 +31301,8 @@ function createSoloController({
   const randomPersonas = pickRandomPersonas(botIds.length, rng);
   botIds.forEach((botId, idx) => {
     const override = personaOverrides[botId];
-    personas[botId] = override && typeof override === "object" ? { ...randomPersonas[idx], ...override } : randomPersonas[idx];
+    const basePersona = override && typeof override === "object" ? { ...randomPersonas[idx], ...override } : randomPersonas[idx];
+    personas[botId] = applyMatchPersonaDrift(basePersona, rng);
     memories[botId] = createBotMemory();
   });
   const emitStatus = () => {
@@ -31402,14 +31490,15 @@ function createKredBotManager({ db, port = 4002 }) {
     console.log(`[KRED-BOTS] Attached bots [${botIds.join(", ")}] to match ${matchID}`);
     return { attached: true, botIds };
   }
-  async function startBotsForMatch(matchID) {
+  async function startBotsForMatch(matchID, { seatIds } = {}) {
     if (!matchID || !db) throw new Error("Match ID required");
     const { metadata } = await db.fetch(matchID, { metadata: true });
     if (!metadata || metadata.gameName !== "kred") {
       throw new Error("KRED match not found");
     }
     const players = Object.values(metadata.players || {});
-    const openSeats = players.filter((seat) => seat && !seat.name);
+    const allowedSet = Array.isArray(seatIds) ? new Set(seatIds.map(String)) : null;
+    const openSeats = players.filter((seat) => seat && !seat.name && (!allowedSet || allowedSet.has(String(seat.id))));
     const chosenPersonas = pickRandomPersonas(openSeats.length);
     for (let i2 = 0; i2 < openSeats.length; i2++) {
       const seat = openSeats[i2];

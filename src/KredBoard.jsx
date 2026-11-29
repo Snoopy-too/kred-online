@@ -477,6 +477,7 @@ export function KredBoard({ G, ctx, moves, playerID, calibrationMode: propCalibr
             currentPhase={historyPeek.hasTiles ? 'campaign' : currentPhase}
             selectedTileId={historyPeek.active ? null : staged.selectedTileId}
             onSelectTile={staged.handleSelectTile}
+            onDropTileToReceiver={staged.handleDropTileToReceiver}
             disabled={historyPeek.active || !isMyTurn || currentPhase !== 'campaign' || Boolean(G?.pendingPlay) || isSupportPending || (isExpertMode && Boolean(staged.selectedReceiverId))}
             getPlayerLabel={getPlayerLabel}
             isSolo={isSolo}

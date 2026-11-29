@@ -188,7 +188,7 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
         moverId: '0',
         receiverId: '1',
         tileIdPlayed: '_2+',
-        movesMade: [{ type: 'Advance', from: 'community_1', to: 'p1_seat2' }],
+        movesMade: [{ type: 'Advance', from: 'community_1', to: 'p1_seat1' }],
         backupBoard: G.boardState,
         backupCommunity: G.community
       }
@@ -365,7 +365,7 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
     // 4) Receiver: low funding -> more likely to accept dishonest move, unless 0 or 2 notches lost
     const beforeBoard = structuredClone(G.boardState);
     const afterBoard = structuredClone(G.boardState);
-    afterBoard.p1_seat2 = { id: 'm_adv', type: 'Mark' }; // mover gained +5
+    afterBoard.p1_seat1 = { id: 'm_adv', type: 'Mark' }; // mover gained +5
     const makeReceiptObs = (notchesLost, facedownBankTiles) => ({
       botId: '1',
       phase: 'campaign',
@@ -385,7 +385,7 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
         moverId: '0',
         receiverId: '1',
         tileIdPlayed: '+5+', // Assist+Advance (funding 5) played dishonestly as single Advance
-        movesMade: [{ type: 'Advance', from: 'community_1', to: 'p1_seat2' }],
+        movesMade: [{ type: 'Advance', from: 'community_1', to: 'p1_seat1' }],
         backupBoard: beforeBoard,
         backupCommunity: G.community
       }
@@ -399,7 +399,7 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
     assert.equal(decideReceipt(makeReceiptObs(2, []), zeroPersona, () => 0.5).move, 'rejectTile');
     assert.equal(decideReceipt(makeReceiptObs(0, [{ tileId: '_7-', faceDown: true }]), zeroPersona, () => 0.5).move, 'rejectTile');
 
-    // 5) Challenger with plenty of funding or credibility is more likely to challenge
+    // 5) Challenger with plenty of funding & credibility is more likely to challenge a suspicious play
     const makeChallObs = (notchesLost, facedownBankTiles) => ({
       botId: '2',
       phase: 'campaign',
@@ -409,16 +409,17 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
       community: G.community,
       facedownBankTiles,
       players: {
-        '0': { id: '0', credibilityNotchesLost: 0, credibilityRemaining: 3, handCount: 5, bankCount: 2, funding: 0 },
+        '0': { id: '0', credibilityNotchesLost: 0, credibilityRemaining: 3, handCount: 2, bankCount: 6, funding: 0 },
         '1': { id: '1', credibilityNotchesLost: 0, credibilityRemaining: 3, handCount: 5, bankCount: 2, funding: 0 },
         '2': { id: '2', credibilityNotchesLost: notchesLost, credibilityRemaining: 3 - notchesLost, handCount: 5, bankCount: facedownBankTiles.length, funding: 0 }
       },
-      unseenTileIds: STANDARD_TILE_IDS,
+      unseenTileIds: STANDARD_TILE_IDS.filter((id) => id !== '_2+'),
+      memory: { knownBanked: {}, knownHands: {}, reputation: { '0': { lies: 2, honest: 0 } } },
       pendingPlay: {
         step: 'challenge',
         moverId: '0',
         receiverId: '1',
-        movesMade: [{ type: 'Advance', from: 'community_1', to: 'p1_seat2' }],
+        movesMade: [{ type: 'Advance', from: 'community_1', to: 'p1_seat1' }],
         backupBoard: beforeBoard,
         backupCommunity: G.community
       }

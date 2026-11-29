@@ -113,14 +113,15 @@ export function SvgBoardCanvas({
     return `P${pNum} ${typeLabel}`;
   };
 
-  const renderPiece = (piece) => {
+  const renderPiece = (piece, locKey = '') => {
     if (!piece) return null;
     const isPawn = piece.type === PIECE_TYPES.PAWN;
+    const isOfficePawn = isPawn && locKey.endsWith('_office');
     const iconSrc = getPieceIconUrl(piece.type, isPawn);
 
     return (
       <div className="piece-token-board" style={counterRotationStyle} title={`${piece.type}`}>
-        <img src={iconSrc} alt={piece.type} draggable={false} className={`piece-img-board ${isPawn ? 'piece-pawn-img' : ''}`} />
+        <img src={iconSrc} alt={piece.type} draggable={false} className={`piece-img-board ${isPawn ? 'piece-pawn-img' : ''} ${isOfficePawn ? 'piece-pawn-office-img' : ''}`} />
       </div>
     );
   };
@@ -240,6 +241,7 @@ export function SvgBoardCanvas({
           return (
             <div
               key={locKey}
+              data-drop-receiver={targetPlayerId}
               className={`domino-tile-container ${isPeekingTile ? 'domino-tile-faceup peeked-tile-container' : isDropActive ? 'domino-tile-facedown' : 'drop-tile-box'} ${!expertMode && isSelfReceiver ? 'peekable-drop-target' : ''} ${!expertMode && isDropActive && !isPeekingTile ? 'active-drop-target' : ''} ${!expertMode && isTargetable && !isDropActive ? 'selectable-drop-target' : ''} ${!expertMode && isReceiverLocked && !isDropActive ? 'self-locked-drop-target' : ''}`}
               style={{
                 left: coords.left,
@@ -428,7 +430,7 @@ export function SvgBoardCanvas({
                 : locKey
             }
           >
-            {renderPiece(piece)}
+            {renderPiece(piece, locKey)}
 
             {!expertMode && isPromotionTarget && (
               <div className="gold-throbbing-circle" style={{ transform: perspectiveRotation ? `translate(-50%, -50%) rotate(${-perspectiveRotation}deg)` : 'translate(-50%, -50%)' }}>

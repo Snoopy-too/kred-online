@@ -20,7 +20,7 @@ export function get4PHotspots() {
 
     "p2_office": { "left": "75.78%", "top": "42.32%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p2_rostrum1": { "left": "68.22%", "top": "35.33%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
-    "p2_rostrum2": { "left": "68.22%", "top": "63.78%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
+    "p2_rostrum2": { "left": "68.22%", "top": "64.58%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p2_seat1": { "left": "62.78%", "top": "40.34%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p2_seat2": { "left": "64.67%", "top": "44.11%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p2_seat3": { "left": "67.20%", "top": "47.96%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
@@ -42,7 +42,7 @@ export function get4PHotspots() {
     "p3_seat1": { "left": "59.56%", "top": "63.01%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p3_seat2": { "left": "55.56%", "top": "64.90%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p3_seat3": { "left": "51.67%", "top": "66.21%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
-    "p3_seat4": { "left": "47.98%", "top": "66.36%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
+    "p3_seat4": { "left": "47.88%", "top": "67.76%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p3_seat5": { "left": "44.00%", "top": "65.04%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p3_seat6": { "left": "40.07%", "top": "63.48%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p3_bank1": { "left": "52.96%", "top": "84.74%", "rot": 20, "scale": 1.35, "transform": "translate(-50%, -50%) rotate(20deg) scale(1.35)" },
@@ -88,7 +88,7 @@ export function get4PHotspots() {
     "community_14": { "left": "42.30%", "top": "53.59%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "community_15": { "left": "42.86%", "top": "47.50%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "community_16": { "left": "51.70%", "top": "48.71%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
-    "community_17": { "left": "50.05%", "top": "59.60%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
+    "community_17": { "left": "50.45%", "top": "60.60%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "community_18": { "left": "40.39%", "top": "50.57%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "community_19": { "left": "59.71%", "top": "49.67%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "community_20": { "left": "50.04%", "top": "40.20%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
@@ -96,7 +96,7 @@ export function get4PHotspots() {
     "community_22": { "left": "56.66%", "top": "56.58%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "community_23": { "left": "54.93%", "top": "41.18%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "community_24": { "left": "46.24%", "top": "40.62%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
-    "community_25": { "left": "46.45%", "top": "59.36%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
+    "community_25": { "left": "46.45%", "top": "59.76%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "community_target": { "left": "50.00%", "top": "50.00%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" }
   };
 }

@@ -1,6 +1,6 @@
 export function get3PHotspots() {
   return {
-    "p1_office": { "left": "22.76%", "top": "20.14%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
+    "p1_office": { "left": "20.84%", "top": "18.93%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p1_rostrum1": { "left": "18.70%", "top": "51.96%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p1_rostrum2": { "left": "39.45%", "top": "15.07%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p1_seat1": { "left": "27.85%", "top": "48.42%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
@@ -20,7 +20,7 @@ export function get3PHotspots() {
     "p1_dropTile": { "left": "3.64%", "top": "46.75%", "rot": 168, "scale": 1.85, "transform": "translate(-50%, -50%) rotate(168deg) scale(1.85)" },
     "p1_cred": { "left": "7.84%", "top": "5.61%", "rot": 312, "scale": 2.25, "transform": "translate(-50%, -50%) rotate(312deg) scale(2.25)" },
 
-    "p2_office": { "left": "77.13%", "top": "34.23%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
+    "p2_office": { "left": "75.23%", "top": "33.26%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p2_rostrum1": { "left": "50.13%", "top": "15.62%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p2_rostrum2": { "left": "69.61%", "top": "51.30%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p2_seat1": { "left": "47.37%", "top": "25.21%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
@@ -40,7 +40,7 @@ export function get3PHotspots() {
     "p2_dropTile": { "left": "60.55%", "top": "4.23%", "rot": 288, "scale": 1.85, "transform": "translate(-50%, -50%) rotate(288deg) scale(1.85)" },
     "p2_cred": { "left": "93.19%", "top": "27.43%", "rot": 70, "scale": 2.25, "transform": "translate(-50%, -50%) rotate(70deg) scale(2.25)" },
 
-    "p3_office": { "left": "37.85%", "top": "75.95%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
+    "p3_office": { "left": "35.93%", "top": "74.51%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p3_rostrum1": { "left": "64.54%", "top": "60.38%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p3_rostrum2": { "left": "23.78%", "top": "60.33%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },
     "p3_seat1": { "left": "56.80%", "top": "53.89%", "rot": 0, "scale": 1, "transform": "translate(-50%, -50%) rotate(0deg) scale(1)" },

@@ -1,7 +1,7 @@
 import { Client } from 'boardgame.io/dist/esm/client.js';
 import { Local } from 'boardgame.io/dist/esm/multiplayer.js';
 import { buildBotObservation, createBotMemory, updateBotMemory } from './observation.js';
-import { pickRandomPersonas } from './personas.js';
+import { applyMatchPersonaDrift, pickRandomPersonas } from './personas.js';
 import { decideAction } from './decisions.js';
 
 export function formatBotStatus(obs, persona) {
@@ -91,9 +91,10 @@ export function createSoloController({
   const randomPersonas = pickRandomPersonas(botIds.length, rng);
   botIds.forEach((botId, idx) => {
     const override = personaOverrides[botId];
-    personas[botId] = override && typeof override === 'object'
+    const basePersona = override && typeof override === 'object'
       ? { ...randomPersonas[idx], ...override }
       : randomPersonas[idx];
+    personas[botId] = applyMatchPersonaDrift(basePersona, rng);
     memories[botId] = createBotMemory();
   });
 

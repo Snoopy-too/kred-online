@@ -76,8 +76,6 @@ export function GameLogPanel({
       </div>
 
       <div style={{
-        maxHeight: isOpen ? '220px' : 'none',
-        overflowY: isOpen ? 'auto' : 'visible',
         padding: '6px 12px 9px',
         borderTop: '1px solid var(--border-color)',
         display: 'flex',

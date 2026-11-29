@@ -187,12 +187,13 @@ export function decideCampaignMove(obs, persona, rng = Math.random) {
       ? Math.min(...oppReceivers.map((id) => obs.players[id]?.bankCount || 0))
       : 0;
 
-    let bestChoice = null;
+    const scoredChoices = [];
     let bestUtility = -Infinity;
 
     for (const cand of pool) {
       const meta = cand.meta;
       const unjustifiedRemove = isHonestRemoveUnjustified(cand, obs, botId);
+      const isWinningMove = checkVictory(cand.afterBoard, botId);
       for (const tileId of hand) {
         const isHonest = meta.honestInHand.has(tileId);
         const funding = TILES[tileId]?.funding || 0;
@@ -240,10 +241,33 @@ export function decideCampaignMove(obs, persona, rng = Math.random) {
               (isSelf ? 0 : recScore * 0.12);
           }
 
-          utility += (rng() - 0.5) * 3;
-          if (utility > bestUtility) {
-            bestUtility = utility;
-            bestChoice = { tileId, receiverId, moves: cand.moves };
+          if (utility > bestUtility) bestUtility = utility;
+          scoredChoices.push({
+            choice: { tileId, receiverId, moves: cand.moves },
+            utility,
+            isWinningMove
+          });
+        }
+      }
+    }
+
+    // Controlled variety: pick deterministically if winning, otherwise weight-sample among choices within 6 pts of best
+    let bestChoice = null;
+    if (scoredChoices.length > 0) {
+      const topChoices = scoredChoices.filter((s) => s.utility >= bestUtility - 6);
+      const winningTop = topChoices.find((s) => s.isWinningMove);
+      if (winningTop || topChoices.length === 1) {
+        bestChoice = (winningTop || topChoices[0]).choice;
+      } else {
+        const weights = topChoices.map((s) => Math.exp((s.utility - bestUtility) / 3));
+        const totalW = weights.reduce((a, b) => a + b, 0);
+        let roll = rng() * totalW;
+        bestChoice = topChoices[topChoices.length - 1].choice;
+        for (let i = 0; i < topChoices.length; i++) {
+          roll -= weights[i];
+          if (roll <= 0) {
+            bestChoice = topChoices[i].choice;
+            break;
           }
         }
       }

@@ -12,7 +12,8 @@ export function createBotMemory() {
   return {
     lastPhase: null,
     knownBanked: {}, // { [tileId]: ownerId } remembered as banked this campaign
-    knownHands: {},  // { [tileId]: ownerId } carried over from previous campaign's banks
+    knownHands: {},  // { [tileId]: ownerId } carried over from previous campaign's banks or 2-tile draft pass
+    reputation: {},  // { [playerId]: { lies: number, honest: number } } per-match observed honesty
     seenEvents: new Set()
   };
 }
@@ -38,9 +39,20 @@ export function updateBotMemory(memory, G, ctx, botId, persona = null, rng = Mat
     }
   };
 
+  const recordRep = (eventKey, targetId, field) => {
+    if (targetId === undefined || targetId === null || String(targetId) === pId) return;
+    if (memory.seenEvents.has(eventKey)) return;
+    memory.seenEvents.add(eventKey);
+    const id = String(targetId);
+    if (!memory.reputation) memory.reputation = {};
+    if (!memory.reputation[id]) memory.reputation[id] = { lies: 0, honest: 0 };
+    memory.reputation[id][field]++;
+  };
+
   if (phase === 'draft' && memory.lastPhase !== 'draft') {
     memory.knownBanked = {};
     memory.knownHands = {};
+    memory.reputation = {};
     memory.seenEvents.clear();
   } else if (memory.lastPhase === 'bureaucracy' && phase === 'campaign') {
     const nextHands = {};
@@ -55,6 +67,20 @@ export function updateBotMemory(memory, G, ctx, botId, persona = null, rng = Mat
   }
   memory.lastPhase = phase;
 
+  // Draft memory: when passing the last remaining tile from a 2-tile pack, we know who receives it
+  if (phase === 'draft') {
+    const myPack = Array.isArray(G.draftPacks?.[pId]) ? G.draftPacks[pId] : [];
+    const myPick = G.draftSelectionsThisRound?.[pId];
+    if (myPack.length === 2 && myPick) {
+      const passedTile = myPack.find((tid) => tid !== myPick);
+      const np = G.numPlayers || Object.keys(G.players || {}).length || 3;
+      const nextPlayer = String((parseInt(pId, 10) + 1) % np);
+      if (passedTile) {
+        remember(`draftpass:${passedTile}:${nextPlayer}`, memory.knownHands, passedTile, nextPlayer);
+      }
+    }
+  }
+
   const pp = G.pendingPlay;
   if (pp && String(pp.moverId) === pId && pp.tileIdPlayed && pp.tileIdPlayed !== 'HIDDEN') {
     const recId = String(pp.receiverId);
@@ -64,24 +90,31 @@ export function updateBotMemory(memory, G, ctx, botId, persona = null, rng = Mat
       delete memory.knownHands[pp.tileIdPlayed];
     }
   }
+  if (pp && pp.step === 'receipt' && String(pp.receiverId) === pId && pp.playType && pp.playType !== 'HIDDEN') {
+    const bankLen = G.players?.[pId]?.bank?.length ?? 0;
+    const field = pp.playType === 'Honest' ? 'honest' : 'lies';
+    recordRep(`rep:receipt:${pp.moverId}:${pp.tileIdPlayed}:${bankLen}`, pp.moverId, field);
+  }
 
   const notice = G.lastOutcomeNotice;
-  if (
-    notice &&
-    (notice.type === 'challengeFailed' || notice.type === 'challengeSuccess') &&
-    notice.tileIdPlayed &&
-    notice.tileIdPlayed !== 'HIDDEN'
-  ) {
+  if (notice && notice.tileIdPlayed && notice.tileIdPlayed !== 'HIDDEN') {
     const recId = String(notice.receiverId);
-    if (recId !== pId) {
-      const bankLen = G.players?.[recId]?.bank?.length ?? 0;
-      remember(
-        `reveal:${notice.type}:${notice.tileIdPlayed}:${notice.moverId}:${recId}:${bankLen}`,
-        memory.knownBanked,
-        notice.tileIdPlayed,
-        recId
-      );
-      delete memory.knownHands[notice.tileIdPlayed];
+    const bankLen = G.players?.[recId]?.bank?.length ?? 0;
+    if (notice.type === 'challengeFailed' || notice.type === 'challengeSuccess') {
+      if (recId !== pId) {
+        remember(
+          `reveal:${notice.type}:${notice.tileIdPlayed}:${notice.moverId}:${recId}:${bankLen}`,
+          memory.knownBanked,
+          notice.tileIdPlayed,
+          recId
+        );
+        delete memory.knownHands[notice.tileIdPlayed];
+      }
+    }
+    if (notice.type === 'reject' || notice.type === 'challengeSuccess') {
+      recordRep(`rep:lie:${notice.type}:${notice.moverId}:${notice.tileIdPlayed}:${bankLen}`, notice.moverId, 'lies');
+    } else if (notice.type === 'challengeFailed') {
+      recordRep(`rep:honest:${notice.moverId}:${notice.tileIdPlayed}:${bankLen}`, notice.moverId, 'honest');
     }
   }
 
@@ -253,8 +286,14 @@ export function buildBotObservation(G, ctx, botId, memory = null) {
       memory?.knownBanked ? Object.keys(memory.knownBanked) : []
     ),
     memory: memory
-      ? { knownBanked: { ...memory.knownBanked }, knownHands: { ...memory.knownHands } }
-      : { knownBanked: {}, knownHands: {} },
+      ? {
+          knownBanked: { ...memory.knownBanked },
+          knownHands: { ...memory.knownHands },
+          reputation: Object.fromEntries(
+            Object.entries(memory.reputation || {}).map(([k, v]) => [k, { ...v }])
+          )
+        }
+      : { knownBanked: {}, knownHands: {}, reputation: {} },
     pendingPlay: sanitizePendingPlay(G?.pendingPlay, G, pId, me),
     pendingSupport: G?.pendingSupport
       ? { ...G.pendingSupport, validDestinations: [...(G.pendingSupport.validDestinations || [])] }

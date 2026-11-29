@@ -1,5 +1,6 @@
 import React from 'react';
 import { BUREAUCRACY_PRICES, TILES } from '../../domain/types.js';
+import { getTileImageUrl } from '../../utils/assets.js';
 
 function KPrice({ amount, highlighted = false }) {
   return (
@@ -40,11 +41,11 @@ export function BureaucracyPanel({
   const isChallengerReward = G?.pendingPlay?.step === 'challengerReward' && String(G?.pendingPlay?.successfulChallengerId) === pId;
   const prices = BUREAUCRACY_PRICES[numPlayers] || BUREAUCRACY_PRICES[3];
 
-  const facedownFunding = (myPlayer.bank || []).reduce((sum, item) => item.faceDown ? sum + (TILES[item.tileId]?.funding || 0) : sum, 0);
+  const facedownTiles = (myPlayer.bank || []).filter((item) => item.faceDown && item.tileId && item.tileId !== 'HIDDEN');
+  const facedownFunding = facedownTiles.reduce((sum, item) => sum + (TILES[item.tileId]?.funding || 0), 0);
   const funding = effectiveFunding !== null ? effectiveFunding : (isChallengerReward ? facedownFunding : (myPlayer.funding || 0));
   const credibilityNotchesLost = effectiveCredNotchesLost !== null ? effectiveCredNotchesLost : (myPlayer.credibilityNotchesLost || 0);
   const currentCred = Math.max(0, 3 - credibilityNotchesLost);
-  const hasBureaucracyReplay = !expertMode && !isChallengerReward && Boolean(isMyTurn) && Boolean(G?.lastBureaucracyReplay?.movesMade?.length);
 
   const rowStyle = (highlighted = false) => ({
     display: 'flex',
@@ -99,6 +100,33 @@ export function BureaucracyPanel({
               ? 'Select a piece on the board to spend your face-down tile funding on 1 action.'
               : 'Click or drag any piece on the board to promote or move it.'}
           </p>
+
+          {!isChallengerReward && facedownTiles.length > 0 && (
+            <div style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '4px',
+              alignItems: 'center',
+              margin: '0 0 10px',
+              padding: '8px',
+              background: 'rgba(66, 54, 46, 0.92)',
+              border: '1px solid var(--border-color)',
+              borderRadius: '8px'
+            }}>
+              {facedownTiles.map((item, idx) => {
+                const tileFunding = TILES[item.tileId]?.funding || 0;
+                return (
+                  <img
+                    key={`${item.tileId}-${idx}`}
+                    src={getTileImageUrl(item.tileId)}
+                    alt={item.tileId === '___' ? '' : `Tile ${item.tileId}`}
+                    title={`Tile ${item.tileId} (K${tileFunding})`}
+                    style={{ width: '32px', height: 'auto', aspectRatio: '2.5 / 5', objectFit: 'contain', flexShrink: 0 }}
+                  />
+                );
+              })}
+            </div>
+          )}
 
           {!isChallengerReward && (
             <>
@@ -173,20 +201,7 @@ export function BureaucracyPanel({
             );
           })}
 
-          {hasBureaucracyReplay && onReplayMoves && (
-            <div style={{ marginTop: '10px' }}>
-              <button
-                className="btn btn-secondary"
-                onClick={onReplayMoves}
-                disabled={isReplaying}
-                style={{ width: '100%', border: '1px solid rgba(200, 155, 60, 0.45)', color: 'var(--accent-gold)' }}
-              >
-                {isReplaying ? 'Replaying...' : 'Replay Moves'}
-              </button>
-            </div>
-          )}
-
-          {!isChallengerReward && (
+          {!isChallengerReward && canAct && (
             <div className="turn-actions-row" style={{ marginTop: '14px' }}>
               {!expertMode && canAct && stagedCount > 0 && onResetTurn && (
                 <button
