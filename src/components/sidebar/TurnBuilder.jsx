@@ -42,10 +42,10 @@ export function TurnBuilder({
     canFinish = isHonest;
     finishButtonLabel = 'Confirm';
   } else if (isPenaltyWithdraw) {
-    titleText = 'Penalty Withdraw Action';
+    titleText = 'Penalty Withdraw';
     const hasLegalWithdraw = !boardState || isMoveTypePossible(MOVE_TYPES.WITHDRAW, playerID, boardState, community, numPlayers);
     canFinish = stagedMoves.length === 1 && stagedMoves[0].type === 'Withdraw' || (!hasLegalWithdraw && stagedMoves.length === 0);
-    finishButtonLabel = canFinish ? (stagedMoves.length === 1 ? 'Submit Penalty Withdraw' : 'Skip (No Legal Withdraw)') : 'Withdraw Move Required';
+    finishButtonLabel = canFinish ? (stagedMoves.length === 1 ? 'Confirm' : 'Skip (No Legal Withdraw)') : 'Withdraw Move Required';
   } else if (isFreeAdvance) {
     titleText = 'Choose Reward';
     canFinish = stagedRewardCred || (stagedMoves.length === 1 && stagedMoves[0].type === 'Advance') || (!hasLegalAdvance && isFullCredibility && stagedMoves.length === 0);
@@ -69,9 +69,8 @@ export function TurnBuilder({
   const isExpertReexecNoMoves = expertMode && isReexecuting && canFinish && stagedMoves.length === 0;
   const isExpertReexecAuto = expertMode && isReexecuting && !isExpertReexecNoMoves;
 
-  const hideMutedFinish = isReexecuting || isFreeAdvance;
   const showResetBtn = !expertMode && ((!isReexecuting && !isFreeAdvance && (isTileSelected || isReceiverSelected)) || stagedMoves.length > 0 || stagedRewardCred);
-  const showFinishBtn = !hideMutedFinish || canFinish;
+  const showFinishBtn = canFinish;
 
   const actionsRow = isExpertAutoFinish || isExpertFreeAdvanceAuto || isExpertReexecAuto ? null : (isExpertReexecNoMoves || isExpertFreeAdvanceNoOptions) ? (
     <div className="turn-actions-row">
@@ -144,20 +143,26 @@ export function TurnBuilder({
           </div>
           {actionsRow}
         </div>
+      ) : isPenaltyWithdraw ? (
+        <div className="reexecute-tile-banner" style={{ flex: 1, margin: 0, padding: '12px', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'space-between', gap: '8px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <span style={{ fontSize: '16px', fontWeight: 900, color: '#ef4444', textTransform: 'uppercase', letterSpacing: '0.5px', lineHeight: 1.15 }}>
+              {titleText}
+            </span>
+            <span style={{ fontSize: '12px', color: 'var(--text-main)', lineHeight: 1.35 }}>
+              You were caught making a dishonest move with no credibility to lose. You must take a Withdraw action.
+            </span>
+          </div>
+          {actionsRow}
+        </div>
       ) : (
         <>
           <div className="turn-card-header">
             <h3>{titleText}</h3>
           </div>
           <ul style={{ margin: '6px 0 12px 18px', padding: 0, fontSize: '13px', color: 'var(--text-main)', display: 'flex', flexDirection: 'column', gap: '4px', lineHeight: 1.4 }}>
-            {isPenaltyWithdraw ? (
-              <li>Click a piece on the board to Withdraw.</li>
-            ) : (
-              <>
-                <li>Move one or two pieces.</li>
-                <li>Select a tile from your hand and a player to give it to.</li>
-              </>
-            )}
+            <li>Move one or two pieces.</li>
+            <li>Select a tile from your hand and a player to give it to.</li>
           </ul>
           {actionsRow}
         </>
