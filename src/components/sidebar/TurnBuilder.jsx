@@ -47,9 +47,9 @@ export function TurnBuilder({
     canFinish = stagedMoves.length === 1 && stagedMoves[0].type === 'Withdraw' || (!hasLegalWithdraw && stagedMoves.length === 0);
     finishButtonLabel = canFinish ? (stagedMoves.length === 1 ? 'Submit Penalty Withdraw' : 'Skip (No Legal Withdraw)') : 'Withdraw Move Required';
   } else if (isFreeAdvance) {
-    titleText = 'Bonus: Restore all Credibility or Advance';
+    titleText = 'Choose Reward';
     canFinish = stagedRewardCred || (stagedMoves.length === 1 && stagedMoves[0].type === 'Advance') || (!hasLegalAdvance && isFullCredibility && stagedMoves.length === 0);
-    finishButtonLabel = (!hasLegalAdvance && isFullCredibility && stagedMoves.length === 0 && !stagedRewardCred) ? 'Skip (No Legal Advance)' : 'Finish Turn';
+    finishButtonLabel = (!hasLegalAdvance && isFullCredibility && stagedMoves.length === 0 && !stagedRewardCred) ? 'Skip (No Legal Advance)' : 'Confirm';
   }
 
   const handleFinishClick = () => {
@@ -69,6 +69,10 @@ export function TurnBuilder({
   const isExpertReexecNoMoves = expertMode && isReexecuting && canFinish && stagedMoves.length === 0;
   const isExpertReexecAuto = expertMode && isReexecuting && !isExpertReexecNoMoves;
 
+  const hideMutedFinish = isReexecuting || isFreeAdvance;
+  const showResetBtn = !expertMode && ((!isReexecuting && !isFreeAdvance && (isTileSelected || isReceiverSelected)) || stagedMoves.length > 0 || stagedRewardCred);
+  const showFinishBtn = !hideMutedFinish || canFinish;
+
   const actionsRow = isExpertAutoFinish || isExpertFreeAdvanceAuto || isExpertReexecAuto ? null : (isExpertReexecNoMoves || isExpertFreeAdvanceNoOptions) ? (
     <div className="turn-actions-row">
       <button
@@ -78,9 +82,9 @@ export function TurnBuilder({
         {isExpertFreeAdvanceNoOptions ? 'Skip (No Legal Advance)' : 'Continue (No Legal Moves)'}
       </button>
     </div>
-  ) : (
+  ) : (!showResetBtn && !showFinishBtn) ? null : (
     <div className="turn-actions-row">
-      {!expertMode && ((!isReexecuting && (isTileSelected || isReceiverSelected)) || stagedMoves.length > 0 || stagedRewardCred) && (
+      {showResetBtn && (
         <button
           className="btn btn-secondary reset-turn-btn"
           onClick={handleResetTurn}
@@ -90,25 +94,27 @@ export function TurnBuilder({
         </button>
       )}
 
-      <button
-        className={`btn btn-primary finish-turn-btn ${canFinish ? 'active-finish' : 'disabled-finish'}`}
-        onClick={handleFinishClick}
-        disabled={!canFinish}
-      >
-        {finishButtonLabel}
-      </button>
+      {showFinishBtn && (
+        <button
+          className={`btn btn-primary finish-turn-btn ${canFinish ? 'active-finish' : 'disabled-finish'}`}
+          onClick={handleFinishClick}
+          disabled={!canFinish}
+        >
+          {finishButtonLabel}
+        </button>
+      )}
     </div>
   );
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
       {isReexecuting ? (
-        <div className="reexecute-tile-banner" style={{ flex: 1, margin: 0, alignItems: 'center', padding: '10px' }}>
+        <div className="reexecute-tile-banner" style={{ flex: 1, margin: 0, alignItems: 'center', justifyContent: 'flex-start', padding: '12px', gap: '12px' }}>
           {tileData && (
             <img
               src={getTileImageUrl(selectedTileId)}
               alt={selectedTileId === '___' ? '' : `Tile ${selectedTileId}`}
-              style={{ width: '53px', height: 'auto', aspectRatio: '2.5 / 5', objectFit: 'contain', flexShrink: 0 }}
+              style={{ width: '52px', height: 'auto', aspectRatio: '2.5 / 5', objectFit: 'contain', flexShrink: 0 }}
             />
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1, minWidth: 0 }}>
@@ -126,27 +132,33 @@ export function TurnBuilder({
             {actionsRow}
           </div>
         </div>
+      ) : isFreeAdvance ? (
+        <div className="reexecute-tile-banner challenger-reward-banner" style={{ flex: 1, margin: 0, padding: '12px', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'space-between', gap: '8px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <span style={{ fontSize: '16px', fontWeight: 900, color: '#4ade80', textTransform: 'uppercase', letterSpacing: '0.5px', lineHeight: 1.15 }}>
+              {titleText}
+            </span>
+            <span style={{ fontSize: '13px', color: 'var(--text-main)', lineHeight: 1.35 }}>
+              Select your token to restore all notches or take a free Advance action.
+            </span>
+          </div>
+          {actionsRow}
+        </div>
       ) : (
         <>
           <div className="turn-card-header">
             <h3>{titleText}</h3>
           </div>
-          {isFreeAdvance ? (
-            <p style={{ margin: '6px 0 12px', fontSize: '13px', color: 'var(--text-main)', lineHeight: 1.4 }}>
-              Select a piece to Advance, or select your credibility token to restore all credibility.
-            </p>
-          ) : (
-            <ul style={{ margin: '6px 0 12px 18px', padding: 0, fontSize: '13px', color: 'var(--text-main)', display: 'flex', flexDirection: 'column', gap: '4px', lineHeight: 1.4 }}>
-              {isPenaltyWithdraw ? (
-                <li>Click a piece on the board to Withdraw.</li>
-              ) : (
-                <>
-                  <li>Move one or two pieces.</li>
-                  <li>Select a tile from your hand and a player to give it to.</li>
-                </>
-              )}
-            </ul>
-          )}
+          <ul style={{ margin: '6px 0 12px 18px', padding: 0, fontSize: '13px', color: 'var(--text-main)', display: 'flex', flexDirection: 'column', gap: '4px', lineHeight: 1.4 }}>
+            {isPenaltyWithdraw ? (
+              <li>Click a piece on the board to Withdraw.</li>
+            ) : (
+              <>
+                <li>Move one or two pieces.</li>
+                <li>Select a tile from your hand and a player to give it to.</li>
+              </>
+            )}
+          </ul>
           {actionsRow}
         </>
       )}

@@ -79,8 +79,8 @@ export function BureaucracyPanel({
 
   return (
     <div className="turn-builder-card">
-      <div className="turn-card-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <h3>{isChallengerReward ? 'Challenge Reward' : 'Bureaucracy'}</h3>
+      <div className="turn-card-header" style={{ display: 'flex', alignItems: 'center', justifyContent: isChallengerReward ? 'flex-end' : 'space-between' }}>
+        {!isChallengerReward && <h3>Bureaucracy</h3>}
         <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: '5px', fontSize: '15px', fontWeight: 700, color: 'var(--accent-gold)' }}>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Funding</span>
           <span className="k-strike" style={{ fontSize: '22px', fontWeight: 900, lineHeight: 1 }}>K</span>
@@ -92,13 +92,13 @@ export function BureaucracyPanel({
         const canAct = Boolean(isMyTurn || isChallengerReward);
         return (
         <div>
-          <p style={{ margin: '2px 0 8px', fontSize: '12px', color: 'var(--text-muted)' }}>
-            {!canAct
-              ? 'Waiting for your Bureaucracy turn...'
-              : isChallengerReward
-              ? 'Select a piece on the board to spend your face-down tile funding on 1 action.'
-              : 'Click or drag any piece on the board to promote or move it.'}
-          </p>
+          {!isChallengerReward && (
+            <p style={{ margin: '2px 0 8px', fontSize: '12px', color: 'var(--text-muted)' }}>
+              {!canAct
+                ? 'Waiting for your Bureaucracy turn...'
+                : 'Click or drag any piece on the board to promote or move it.'}
+            </p>
+          )}
 
           {!isChallengerReward && (
             <>

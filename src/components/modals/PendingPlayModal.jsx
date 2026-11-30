@@ -35,10 +35,9 @@ export function PendingPlayModal({
 
   const replayBtn = !expertMode && hasPieceMoves && onReplayPieceMoves && (
     <button
-      className="btn btn-secondary"
+      className="btn btn-secondary reset-turn-btn"
       onClick={onReplayPieceMoves}
       disabled={isReplaying}
-      style={{ border: '1px solid rgba(200, 155, 60, 0.45)', color: 'var(--accent-gold)' }}
     >
       {isReplaying ? 'Replaying...' : 'Replay Moves'}
     </button>
@@ -68,9 +67,8 @@ export function PendingPlayModal({
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(0, 1fr))', gap: '8px' }}>
                   {!isZeroCredibility && (
                     <button
-                      className="btn btn-secondary"
+                      className="btn btn-secondary reset-turn-btn"
                       onClick={onTogglePeekTile}
-                      style={{ border: '1px solid rgba(200, 155, 60, 0.45)', color: 'var(--accent-gold)' }}
                     >
                       {peekPendingTile ? 'Hide Tile' : 'Peek Tile'}
                     </button>
@@ -131,8 +129,8 @@ export function PendingPlayModal({
                   </span>
                   <span style={{ fontSize: '12px', color: 'var(--text-main)', lineHeight: 1.25 }}>
                     {isFullCredibility
-                      ? `Spend your face-down bank ${tileWord} on 1 Bureaucracy action below.`
-                      : `Click your credibility token to restore +1 credibility, or spend your face-down bank ${tileWord} on 1 Bureaucracy action below.`}
+                      ? 'Use your funding for 1 Bureaucracy move.'
+                      : 'Select your token to restore 1 notch or use your funding for 1 Bureaucracy move.'}
                   </span>
                 </div>
                 {facedownTiles.length > 0 && (
