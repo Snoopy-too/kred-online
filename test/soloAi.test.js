@@ -54,7 +54,7 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
   it('buildBotObservation strictly hides opponent hands, draftPacks, face-down banks, and uninspected pending tiles', () => {
     const mockG = {
       numPlayers: 3,
-      boardState: { p1_seat1: { id: 'm1', type: 'Mark' } },
+      boardState: { p1_3: { id: 'm1', type: 'Mark' } },
       community: { marks: 3, heels: 9, pawns: 3 },
       players: {
         '0': {
@@ -142,10 +142,10 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
     assert.equal(evaluateBoardForBot(G.boardState, '0', 3, 1.0), 0);
 
     const winBoard = structuredClone(G.boardState);
-    for (let s = 1; s <= 6; s++) winBoard[`p1_seat${s}`] = { id: `m${s}`, type: 'Mark' };
-    winBoard.p1_rostrum1 = { id: 'h1', type: 'Heel' };
-    winBoard.p1_rostrum2 = { id: 'h2', type: 'Heel' };
-    winBoard.p1_office = { id: 'pw1', type: 'Pawn' };
+    for (let s = 3; s <= 8; s++) winBoard[`p1_${s}`] = { id: `m${s}`, type: 'Mark' };
+    winBoard.p1_1 = { id: 'h1', type: 'Heel' };
+    winBoard.p1_2 = { id: 'h2', type: 'Heel' };
+    winBoard.p1_0 = { id: 'pw1', type: 'Pawn' };
     assert.equal(evaluateDomain(winBoard, '0'), 600);
 
     const withdrawTiles = STANDARD_TILE_IDS.filter((id) => TILES[id].moves.includes('Withdraw'));
@@ -166,7 +166,7 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
         step: 'challenge',
         moverId: '0',
         receiverId: '1',
-        movesMade: [{ type: 'Withdraw', from: 'p1_seat1', to: 'community' }],
+        movesMade: [{ type: 'Withdraw', from: 'p1_3', to: 'community' }],
         backupBoard: G.boardState,
         backupCommunity: G.community
       }
@@ -188,7 +188,7 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
         moverId: '0',
         receiverId: '1',
         tileIdPlayed: '_2+',
-        movesMade: [{ type: 'Advance', from: 'community_1', to: 'p1_seat1' }],
+        movesMade: [{ type: 'Advance', from: 'community_1', to: 'p1_4' }],
         backupBoard: G.boardState,
         backupCommunity: G.community
       }
@@ -216,7 +216,7 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
     const legal = generateLegalMovesForBot(G.boardState, G.community, '0', 3);
     assert.ok(legal.length > 5);
     const matches = getTilesMatchingMoves(
-      [{ type: 'Advance', from: 'community_1', to: 'p1_seat2' }],
+      [{ type: 'Advance', from: 'community_1', to: 'p1_4' }],
       STANDARD_TILE_IDS,
       '0',
       G.boardState,
@@ -229,12 +229,12 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
     // Assist+Organize tiles ('+5^', '+6^') classify as Honest because Assist is impossible afterwards
     const nearFullBoard = structuredClone(G.boardState);
     for (let p = 1; p <= 3; p++) {
-      for (let s = 1; s <= 6; s++) {
-        if (!(p === 3 && s === 6)) nearFullBoard[`p${p}_seat${s}`] = { id: `m_${p}_${s}`, type: 'Mark' };
+      for (let s = 3; s <= 8; s++) {
+        if (!(p === 3 && s === 3)) nearFullBoard[`p${p}_${s}`] = { id: `m_${p}_${s}`, type: 'Mark' };
       }
     }
     const postMatches = getTilesMatchingMoves(
-      [{ type: 'Organize', from: 'p1_seat1', to: 'p3_seat6' }],
+      [{ type: 'Organize', from: 'p1_8', to: 'p3_3' }],
       ['_5^', '+5^', '+6^'],
       '0',
       nearFullBoard,
@@ -247,13 +247,13 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
     // 1) With 0 Marks in Community, removing the sole opp Mark cannot legally Advance that same piece in the same turn -> [Remove] is Honest
     const emptyCommBoard = {};
     for (let p = 1; p <= 3; p++) {
-      emptyCommBoard[`p${p}_office`] = null;
-      emptyCommBoard[`p${p}_rostrum1`] = null;
-      emptyCommBoard[`p${p}_rostrum2`] = null;
-      for (let s = 1; s <= 6; s++) emptyCommBoard[`p${p}_seat${s}`] = null;
+      emptyCommBoard[`p${p}_0`] = null;
+      emptyCommBoard[`p${p}_1`] = null;
+      emptyCommBoard[`p${p}_2`] = null;
+      for (let s = 3; s <= 8; s++) emptyCommBoard[`p${p}_${s}`] = null;
     }
     for (let c = 1; c <= 12; c++) emptyCommBoard[`community_${c}`] = null;
-    emptyCommBoard.p1_seat1 = { id: 'm_opp', type: 'Mark' };
+    emptyCommBoard.p1_3 = { id: 'm_opp', type: 'Mark' };
     const emptyComm = { marks: 0, heels: 0, pawns: 3 };
     const reexecSingle = decideReexecute(
       {
@@ -296,9 +296,9 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
 
     // 1) Mover avoids putting a Mark into the Office when another Advance exists
     const officeMarkBoard = structuredClone(G.boardState);
-    officeMarkBoard.p1_rostrum1 = { id: 'm_r1', type: 'Mark' };
-    officeMarkBoard.p1_rostrum2 = { id: 'm_r2', type: 'Mark' };
-    officeMarkBoard.p1_office = null;
+    officeMarkBoard.p1_1 = { id: 'm_r1', type: 'Mark' };
+    officeMarkBoard.p1_2 = { id: 'm_r2', type: 'Mark' };
+    officeMarkBoard.p1_0 = null;
     const obsMarkOffice = {
       botId: '0',
       phase: 'campaign',
@@ -316,7 +316,7 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
     };
     const markOfficeChoice = decideCampaignMove(obsMarkOffice, getBotPersona('0'), () => 0.5);
     assert.ok(
-      !markOfficeChoice.args[0].moves.some((m) => m.to === 'p1_office'),
+      !markOfficeChoice.args[0].moves.some((m) => m.to === 'p1_0'),
       `Mover should not advance a Mark into Office, got ${JSON.stringify(markOfficeChoice.args[0].moves)}`
     );
 
@@ -343,29 +343,29 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
     assert.equal(weakRemoveChoice.args[0].tileId, '_2+');
 
     const cascadeBoard = structuredClone(G.boardState);
-    cascadeBoard.p2_seat1 = { id: 'm_only', type: 'Mark' };
-    cascadeBoard.p2_seat2 = null;
-    cascadeBoard.p2_seat3 = null;
-    cascadeBoard.p2_seat4 = { id: 'm_s4', type: 'Mark' };
-    cascadeBoard.p2_seat5 = { id: 'm_s5', type: 'Mark' };
-    cascadeBoard.p2_seat6 = { id: 'm_s6', type: 'Mark' };
-    cascadeBoard.p2_rostrum1 = { id: 'h_sup1', type: 'Heel' };
-    cascadeBoard.p2_rostrum2 = { id: 'h_sup2', type: 'Heel' };
-    cascadeBoard.p2_office = { id: 'pw_sup', type: 'Pawn' };
+    cascadeBoard.p2_3 = { id: 'm_only', type: 'Mark' };
+    cascadeBoard.p2_4 = null;
+    cascadeBoard.p2_5 = null;
+    cascadeBoard.p2_6 = { id: 'm_s6', type: 'Mark' };
+    cascadeBoard.p2_7 = { id: 'm_s7', type: 'Mark' };
+    cascadeBoard.p2_8 = { id: 'm_s8', type: 'Mark' };
+    cascadeBoard.p2_1 = { id: 'h_sup1', type: 'Heel' };
+    cascadeBoard.p2_2 = { id: 'h_sup2', type: 'Heel' };
+    cascadeBoard.p2_0 = { id: 'pw_sup', type: 'Pawn' };
     const obsCascadeRemove = {
       ...obsWeakRemove,
       boardState: cascadeBoard
     };
     const cascadeChoice = decideCampaignMove(obsCascadeRemove, getBotPersona('2'), () => 0.5);
     assert.ok(
-      cascadeChoice.args[0].moves.some((m) => m.type === 'Remove' && m.from === 'p2_seat1'),
-      `Expected Remove on sole supporting Mark p2_seat1, got ${JSON.stringify(cascadeChoice.args[0])}`
+      cascadeChoice.args[0].moves.some((m) => m.type === 'Remove' && m.from === 'p2_3'),
+      `Expected Remove on sole supporting Mark p2_3, got ${JSON.stringify(cascadeChoice.args[0])}`
     );
 
     // 4) Receiver: low funding -> more likely to accept dishonest move, unless 0 or 2 notches lost
     const beforeBoard = structuredClone(G.boardState);
     const afterBoard = structuredClone(G.boardState);
-    afterBoard.p1_seat1 = { id: 'm_adv', type: 'Mark' }; // mover gained +5
+    afterBoard.p1_4 = { id: 'm_adv', type: 'Mark' }; // mover gained +5
     const makeReceiptObs = (notchesLost, facedownBankTiles) => ({
       botId: '1',
       phase: 'campaign',
@@ -385,7 +385,7 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
         moverId: '0',
         receiverId: '1',
         tileIdPlayed: '+5+', // Assist+Advance (funding 5) played dishonestly as single Advance
-        movesMade: [{ type: 'Advance', from: 'community_1', to: 'p1_seat1' }],
+        movesMade: [{ type: 'Advance', from: 'community_1', to: 'p1_4' }],
         backupBoard: beforeBoard,
         backupCommunity: G.community
       }
@@ -419,7 +419,7 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
         step: 'challenge',
         moverId: '0',
         receiverId: '1',
-        movesMade: [{ type: 'Advance', from: 'community_1', to: 'p1_seat1' }],
+        movesMade: [{ type: 'Advance', from: 'community_1', to: 'p1_4' }],
         backupBoard: beforeBoard,
         backupCommunity: G.community
       }
@@ -432,9 +432,9 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
 
     // 6) Bureaucracy prioritizes getting a Pawn sooner (even on a Seat when Office is empty)
     const burBoard = structuredClone(G.boardState);
-    burBoard.p1_seat1 = { id: 'h_s1', type: 'Heel' };
-    burBoard.p1_seat2 = { id: 'm_s2', type: 'Mark' };
-    burBoard.p1_office = null;
+    burBoard.p1_3 = { id: 'h_s3', type: 'Heel' };
+    burBoard.p1_4 = { id: 'm_s4', type: 'Mark' };
+    burBoard.p1_0 = null;
     const obsEarlyPawn = {
       botId: '0',
       phase: 'bureaucracy',
@@ -451,7 +451,7 @@ describe('Solo AI info hiding, card counting, and heuristics', () => {
     const earlyPawnAction = decideBureaucracyAction(obsEarlyPawn, zeroPersona, () => 0.5);
     assert.equal(earlyPawnAction.move, 'buyBureaucracyAction');
     assert.equal(earlyPawnAction.args[0].actionType, 'PROMOTE_SEAT');
-    assert.equal(earlyPawnAction.args[0].targetLoc, 'p1_seat1');
+    assert.equal(earlyPawnAction.args[0].targetLoc, 'p1_3');
   });
 
   it('completes 100 full 3P/4P/5P bot matches with random personas (60 drafted + 40 skipDraft) cleanly', async () => {

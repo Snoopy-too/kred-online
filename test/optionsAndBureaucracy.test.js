@@ -64,22 +64,22 @@ test('submitBureaucracyTurn applies batched actions, records replay, and rolls b
   // Invalid batch must roll back completely
   client.moves.submitBureaucracyTurn([
     { actionType: 'RESTORE_CRED' },
-    { actionType: 'PROMOTE_OFFICE', targetLoc: 'p1_office' }
+    { actionType: 'PROMOTE_OFFICE', targetLoc: 'p1_0' }
   ]);
   state = client.getState();
   assert.equal(state.ctx.currentPlayer, '0');
   assert.equal(state.G.players['0'].funding, startFunding);
   assert.equal(state.G.players['0'].credibilityNotchesLost, 1);
 
-  // Valid batch: restore credibility + organize Mark from p1_seat2 to p1_seat1
+  // Valid batch: restore credibility + organize Mark from p1_7 to p1_8
   client.moves.submitBureaucracyTurn([
     { actionType: 'RESTORE_CRED' },
-    { actionType: 'BASIC_ACTION', subAction: { type: 'Organize', from: 'p1_seat2', to: 'p1_seat1' } }
+    { actionType: 'BASIC_ACTION', subAction: { type: 'Organize', from: 'p1_7', to: 'p1_8' } }
   ]);
   state = client.getState();
   assert.equal(state.G.players['0'].credibilityNotchesLost, 0);
-  assert.equal(state.G.boardState['p1_seat2'], null);
-  assert.equal(state.G.boardState['p1_seat1']?.type, 'Mark');
+  assert.equal(state.G.boardState['p1_7'], null);
+  assert.equal(state.G.boardState['p1_8']?.type, 'Mark');
   assert.equal(state.G.lastBureaucracyReplay?.playerId, '0');
   assert.equal(state.G.lastBureaucracyReplay?.movesMade?.length, 1);
   assert.notEqual(state.ctx.currentPlayer, '0');
@@ -97,10 +97,10 @@ test('Expert Mode commits piece moves and tile drops live to server and locks th
   const tileId = state.G.players[mover].hand[0];
 
   // Piece move commits live immediately
-  client.moves.commitExpertMove({ type: 'Organize', from: `${moverDomain}_seat2`, to: `${moverDomain}_seat1` });
+  client.moves.commitExpertMove({ type: 'Organize', from: `${moverDomain}_7`, to: `${moverDomain}_8` });
   state = client.getState();
-  assert.equal(state.G.boardState[`${moverDomain}_seat2`], null);
-  assert.equal(state.G.boardState[`${moverDomain}_seat1`]?.type, 'Mark');
+  assert.equal(state.G.boardState[`${moverDomain}_7`], null);
+  assert.equal(state.G.boardState[`${moverDomain}_8`]?.type, 'Mark');
   assert.equal(state.G.liveTurn?.moves?.length, 1);
 
   // Tile drop immediately finalizes the turn and passes to receiver
@@ -177,8 +177,8 @@ test('Remove+Withdraw and Influence+Organize are disallowed as illegal move comb
   assert.equal(
     validateMoveCombination(
       [
-        { type: MOVE_TYPES.REMOVE, from: 'p2_seat2', to: 'community' },
-        { type: MOVE_TYPES.WITHDRAW, from: 'p1_seat2', to: 'community' }
+        { type: MOVE_TYPES.REMOVE, from: 'p2_7', to: 'community' },
+        { type: MOVE_TYPES.WITHDRAW, from: 'p1_7', to: 'community' }
       ],
       '0',
       G.boardState,
@@ -190,8 +190,8 @@ test('Remove+Withdraw and Influence+Organize are disallowed as illegal move comb
   assert.equal(
     validateMoveCombination(
       [
-        { type: MOVE_TYPES.INFLUENCE, from: 'p2_seat2', to: 'p2_seat1' },
-        { type: MOVE_TYPES.ORGANIZE, from: 'p1_seat2', to: 'p1_seat1' }
+        { type: MOVE_TYPES.INFLUENCE, from: 'p2_7', to: 'p2_8' },
+        { type: MOVE_TYPES.ORGANIZE, from: 'p1_7', to: 'p1_8' }
       ],
       '0',
       G.boardState,

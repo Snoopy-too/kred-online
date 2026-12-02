@@ -35,19 +35,22 @@ export function getValidReceivers(G, moverId) {
   return hasOpenSlot(mId) ? [mId] : [];
 }
 
-// Helper to extract player ID from location string like "p1_seat1", "p2_rostrum1", "p3_office"
+// Helper to extract player ID and space info from location string like "p1_0", "p2_1", "p3_8"
+// Per-domain coordinates: 0 = Office, 1 = Left Rostrum, 2 = Right Rostrum, 3..8 = Seats (left to right)
 export function parseLocation(loc) {
   if (!loc) return null;
   if (loc === 'community' || loc.startsWith('community_')) return { type: 'community' };
-  const match = loc.match(/^p(\d+)_(seat|rostrum|office)(\d+)?$/);
+  const match = loc.match(/^p(\d+)_([0-8])$/);
   if (!match) return null;
   const domainNum = parseInt(match[1], 10);
   const playerId = String(domainNum - 1); // p1 -> '0', p2 -> '1', p3 -> '2'
+  const index = parseInt(match[2], 10);
+  const type = index === 0 ? 'office' : index <= 2 ? 'rostrum' : 'seat';
   return {
     domainNum,
     playerId,
-    type: match[2],
-    index: match[3] ? parseInt(match[3], 10) : null
+    type,
+    index
   };
 }
 
@@ -123,12 +126,12 @@ export function areSeatsAdjacent(locA, locB, numPlayers) {
     return Math.abs(pA.index - pB.index) === 1;
   }
 
-  // Cross-domain wrapping
+  // Cross-domain wrapping (nextP is clockwise / to the left; prevP is counter-clockwise / to the right)
   const nextP = getNextPlayer(pA.playerId, numPlayers);
   const prevP = getPrevPlayer(pA.playerId, numPlayers);
 
-  if (pB.playerId === nextP && pA.index === 6 && pB.index === 1) return true;
-  if (pB.playerId === prevP && pA.index === 1 && pB.index === 6) return true;
+  if (pB.playerId === nextP && pA.index === 3 && pB.index === 8) return true;
+  if (pB.playerId === prevP && pA.index === 8 && pB.index === 3) return true;
 
   return false;
 }
@@ -145,8 +148,8 @@ export function areRostrumsAdjacent(locA, locB, numPlayers) {
   const nextP = getNextPlayer(pA.playerId, numPlayers);
   const prevP = getPrevPlayer(pA.playerId, numPlayers);
 
-  if (pB.playerId === nextP && pA.index === 2 && pB.index === 1) return true;
-  if (pB.playerId === prevP && pA.index === 1 && pB.index === 2) return true;
+  if (pB.playerId === nextP && pA.index === 1 && pB.index === 2) return true;
+  if (pB.playerId === prevP && pA.index === 2 && pB.index === 1) return true;
 
   return false;
 }
@@ -157,20 +160,20 @@ export function findUnsupportedPiece(boardState, numPlayers) {
   for (let p = 0; p < numPlayers; p++) {
     const domainKey = `p${p + 1}`;
     const ownerId = String(p);
-    const officeLoc = `${domainKey}_office`;
-    const r1Loc = `${domainKey}_rostrum1`;
-    const r2Loc = `${domainKey}_rostrum2`;
+    const officeLoc = `${domainKey}_0`;
+    const r1Loc = `${domainKey}_1`;
+    const r2Loc = `${domainKey}_2`;
 
     if (boardState[officeLoc] && !boardState[r1Loc] && !boardState[r2Loc]) {
       return { ownerId, from: officeLoc, validDestinations: [r1Loc, r2Loc] };
     }
 
-    const r1Seats = [`${domainKey}_seat1`, `${domainKey}_seat2`, `${domainKey}_seat3`];
+    const r1Seats = [`${domainKey}_3`, `${domainKey}_4`, `${domainKey}_5`];
     if (boardState[r1Loc] && r1Seats.every(s => !boardState[s])) {
       return { ownerId, from: r1Loc, validDestinations: r1Seats };
     }
 
-    const r2Seats = [`${domainKey}_seat4`, `${domainKey}_seat5`, `${domainKey}_seat6`];
+    const r2Seats = [`${domainKey}_6`, `${domainKey}_7`, `${domainKey}_8`];
     if (boardState[r2Loc] && r2Seats.every(s => !boardState[s])) {
       return { ownerId, from: r2Loc, validDestinations: r2Seats };
     }
@@ -185,9 +188,9 @@ export function enforceSupportRule(boardState, numPlayers) {
 
   for (let p = 0; p < numPlayers; p++) {
     const domainKey = `p${p + 1}`;
-    const officeLoc = `${domainKey}_office`;
-    const r1Loc = `${domainKey}_rostrum1`;
-    const r2Loc = `${domainKey}_rostrum2`;
+    const officeLoc = `${domainKey}_0`;
+    const r1Loc = `${domainKey}_1`;
+    const r2Loc = `${domainKey}_2`;
 
     // 1. Office Check: If Office has piece but BOTH rostrums empty -> move Office piece to Rostrum 1
     if (newBoard[officeLoc] && !newBoard[r1Loc] && !newBoard[r2Loc]) {
@@ -196,18 +199,18 @@ export function enforceSupportRule(boardState, numPlayers) {
       changed = true;
     }
 
-    // 2. Rostrum 1 Check: If Rostrum 1 has piece but Seats 1, 2, 3 ALL empty -> move to Seat 1
-    const f1Seats = [`${domainKey}_seat1`, `${domainKey}_seat2`, `${domainKey}_seat3`].map(s => newBoard[s]);
+    // 2. Rostrum 1 Check: If Rostrum 1 has piece but Seats 3, 4, 5 ALL empty -> move to Seat 3
+    const f1Seats = [`${domainKey}_3`, `${domainKey}_4`, `${domainKey}_5`].map(s => newBoard[s]);
     if (newBoard[r1Loc] && f1Seats.every(s => s === null)) {
-      newBoard[`${domainKey}_seat1`] = newBoard[r1Loc];
+      newBoard[`${domainKey}_3`] = newBoard[r1Loc];
       newBoard[r1Loc] = null;
       changed = true;
     }
 
-    // 3. Rostrum 2 Check: If Rostrum 2 has piece but Seats 4, 5, 6 ALL empty -> move to Seat 4
-    const f2Seats = [`${domainKey}_seat4`, `${domainKey}_seat5`, `${domainKey}_seat6`].map(s => newBoard[s]);
+    // 3. Rostrum 2 Check: If Rostrum 2 has piece but Seats 6, 7, 8 ALL empty -> move to Seat 6
+    const f2Seats = [`${domainKey}_6`, `${domainKey}_7`, `${domainKey}_8`].map(s => newBoard[s]);
     if (newBoard[r2Loc] && f2Seats.every(s => s === null)) {
-      newBoard[`${domainKey}_seat4`] = newBoard[r2Loc];
+      newBoard[`${domainKey}_6`] = newBoard[r2Loc];
       newBoard[r2Loc] = null;
       changed = true;
     }
@@ -224,10 +227,10 @@ export function enforceSupportRule(boardState, numPlayers) {
 // Victory Condition Checker (Section 8.1)
 export function checkVictory(boardState, pId) {
   const domainKey = `p${parseInt(pId, 10) + 1}`;
-  const seatsOccupied = [1, 2, 3, 4, 5, 6].every(i => boardState[`${domainKey}_seat${i}`] !== null);
-  const rostrum1Heel = boardState[`${domainKey}_rostrum1`]?.type === 'Heel';
-  const rostrum2Heel = boardState[`${domainKey}_rostrum2`]?.type === 'Heel';
-  const officePawn = boardState[`${domainKey}_office`]?.type === 'Pawn';
+  const seatsOccupied = [3, 4, 5, 6, 7, 8].every(i => boardState[`${domainKey}_${i}`] !== null);
+  const rostrum1Heel = boardState[`${domainKey}_1`]?.type === 'Heel';
+  const rostrum2Heel = boardState[`${domainKey}_2`]?.type === 'Heel';
+  const officePawn = boardState[`${domainKey}_0`]?.type === 'Pawn';
 
   return seatsOccupied && rostrum1Heel && rostrum2Heel && officePawn;
 }

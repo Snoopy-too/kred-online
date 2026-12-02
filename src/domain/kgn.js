@@ -16,11 +16,7 @@ export function formatKgnLoc(loc) {
   const p = parseLocation(loc);
   if (!p) return String(loc);
   if (p.type === 'community') return 'c';
-  const owner = formatKgnPlayer(p.playerId);
-  if (p.type === 'office') return `${owner}o`;
-  if (p.type === 'rostrum') return `${owner}r${p.index}`;
-  if (p.type === 'seat') return `${owner}s${p.index}`;
-  return String(loc);
+  return `${formatKgnPlayer(p.playerId)}${p.index}`;
 }
 
 export function formatKgnMove(move, boardBefore = null, boardAfter = null) {

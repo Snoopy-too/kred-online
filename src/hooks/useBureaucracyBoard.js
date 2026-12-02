@@ -61,13 +61,13 @@ export function useBureaucracyBoard({ G, ctx, playerID, moves, numPlayers, exper
 
     let actionType = null;
     let price = 0;
-    if (moveFromLoc.includes('_seat')) {
+    if (/^p\d+_[3-8]$/.test(moveFromLoc)) {
       actionType = 'PROMOTE_SEAT';
       price = prices.PROMOTE_SEAT;
-    } else if (moveFromLoc.includes('_rostrum')) {
+    } else if (/^p\d+_[12]$/.test(moveFromLoc)) {
       actionType = 'PROMOTE_ROSTRUM';
       price = prices.PROMOTE_ROSTRUM;
-    } else if (moveFromLoc.endsWith('_office')) {
+    } else if (moveFromLoc.endsWith('_0')) {
       actionType = 'PROMOTE_OFFICE';
       price = prices.PROMOTE_OFFICE;
     } else {

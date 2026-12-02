@@ -51,9 +51,9 @@ describe('illegal-move oracle', () => {
       tileId: G.players[mover].hand[0],
       receiverId: receiver,
       moves: [
-        { type: 'Advance', from: 'community', to: 'p1_seat2' },
-        { type: 'Advance', from: 'community', to: 'p1_seat4' },
-        { type: 'Advance', from: 'community', to: 'p1_seat6' },
+        { type: 'Advance', from: 'community', to: 'p1_4' },
+        { type: 'Advance', from: 'community', to: 'p1_6' },
+        { type: 'Advance', from: 'community', to: 'p1_8' },
       ],
     }, s.fn);
     assert.equal(s.calls.length, 0);

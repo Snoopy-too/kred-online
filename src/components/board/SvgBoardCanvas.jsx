@@ -109,15 +109,15 @@ export function SvgBoardCanvas({
     if (locKey.startsWith('community_')) return `COM${locKey.replace('community_', '')}`;
     const [p, typePart] = locKey.split('_');
     const pNum = p.match(/^p(\d+)$/i)?.[1] || p;
-    const labels = { office: 'OF', rostrum1: 'R1', rostrum2: 'R2', dropTile: 'DR', cred: 'CR' };
-    const typeLabel = labels[typePart] || (typePart?.startsWith('seat') ? typePart.replace('seat', 'S') : typePart?.startsWith('bank') ? typePart.replace('bank', 'BA') : typePart);
+    const labels = { dropTile: 'DR', cred: 'CR' };
+    const typeLabel = labels[typePart] || (typePart?.startsWith('bank') ? typePart.replace('bank', 'BA') : typePart);
     return `P${pNum} ${typeLabel}`;
   };
 
   const renderPiece = (piece, locKey = '') => {
     if (!piece) return null;
     const isPawn = piece.type === PIECE_TYPES.PAWN;
-    const isOfficePawn = isPawn && locKey.endsWith('_office');
+    const isOfficePawn = isPawn && locKey.endsWith('_0');
     const iconSrc = getPieceIconUrl(piece.type, isPawn);
 
     return (

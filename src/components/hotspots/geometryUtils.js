@@ -42,7 +42,7 @@ export function getCommunityAreaDiameterPct(activeHotspots) {
     if (Number.isNaN(x) || Number.isNaN(y)) continue;
     const d = Math.hypot(x - cx, y - cy);
     if (/^community_\d+$/.test(k)) maxCommR = Math.max(maxCommR, d);
-    else if (/_seat\d+$/.test(k)) minSeatR = Math.min(minSeatR, d);
+    else if (/^p\d+_[3-8]$/.test(k)) minSeatR = Math.min(minSeatR, d);
   }
 
   const padR = maxCommR > 0 ? maxCommR + 2.5 : 12;

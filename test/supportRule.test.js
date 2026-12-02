@@ -32,21 +32,21 @@ test('Office piece with no rostrum support waits until Quiet is Kept, then lets 
   const client = createCampaignClient((G) => {
     G.nextMoverId = '0';
     G.players['0'].hand = ['_6-', '-2+']; // '_6-' is Withdraw
-    G.boardState.p1_office = { id: 'p1_pawn', type: PIECE_TYPES.PAWN };
-    G.boardState.p1_rostrum1 = { id: 'p1_heel1', type: PIECE_TYPES.HEEL };
-    G.boardState.p1_rostrum2 = null;
-    G.boardState.p1_seat1 = { id: 's1', type: PIECE_TYPES.MARK };
-    G.boardState.p1_seat2 = null;
-    G.boardState.p1_seat3 = null;
-    G.boardState.p1_seat4 = { id: 's4', type: PIECE_TYPES.MARK };
+    G.boardState.p1_0 = { id: 'p1_pawn', type: PIECE_TYPES.PAWN };
+    G.boardState.p1_1 = { id: 'p1_heel1', type: PIECE_TYPES.HEEL };
+    G.boardState.p1_2 = null;
+    G.boardState.p1_3 = { id: 's3', type: PIECE_TYPES.MARK };
+    G.boardState.p1_4 = null;
+    G.boardState.p1_5 = null;
+    G.boardState.p1_6 = { id: 's6', type: PIECE_TYPES.MARK };
   });
 
-  // Player 0 withdraws Rostrum 1 -> Seat 2, leaving Office unsupported
+  // Player 0 withdraws Rostrum 1 -> Seat 4, leaving Office unsupported
   client.updatePlayerID('0');
   client.moves.submitTurnMovesAndTile({
     tileId: '_6-',
     receiverId: '1',
-    moves: [{ type: 'Withdraw', from: 'p1_rostrum1', to: 'p1_seat2' }]
+    moves: [{ type: 'Withdraw', from: 'p1_1', to: 'p1_4' }]
   });
 
   // Support drop must NOT trigger before tile resolves
@@ -61,39 +61,39 @@ test('Office piece with no rostrum support waits until Quiet is Kept, then lets 
   assert.equal(state.ctx.currentPlayer, '0');
   assert.ok(state.G.pendingSupport);
   assert.equal(state.G.pendingSupport.ownerId, '0');
-  assert.equal(state.G.pendingSupport.from, 'p1_office');
-  assert.deepEqual(state.G.pendingSupport.validDestinations, ['p1_rostrum1', 'p1_rostrum2']);
+  assert.equal(state.G.pendingSupport.from, 'p1_0');
+  assert.deepEqual(state.G.pendingSupport.validDestinations, ['p1_1', 'p1_2']);
 
   // Owner chooses Rostrum 2
   client.updatePlayerID('0');
-  client.moves.resolveSupportDrop('p1_rostrum2');
+  client.moves.resolveSupportDrop('p1_2');
   state = client.getState();
   assert.equal(state.G.pendingSupport, null);
-  assert.equal(state.G.boardState.p1_office, null);
-  assert.equal(state.G.boardState.p1_rostrum2?.id, 'p1_pawn');
+  assert.equal(state.G.boardState.p1_0, null);
+  assert.equal(state.G.boardState.p1_2?.id, 'p1_pawn');
   assert.equal(state.ctx.currentPlayer, '1');
 });
 
-test('Cascading drop after Witch Hunt: Office -> unsupported Rostrum 1 -> owner chooses Seat 1, 2, or 3', () => {
+test('Cascading drop after Witch Hunt: Office -> unsupported Rostrum 1 -> owner chooses Seat 3, 4, or 5', () => {
   const client = createCampaignClient((G) => {
     G.nextMoverId = '0';
     G.players['0'].hand = ['_6-', '-2+']; // '_6-' is honest Withdraw
-    G.boardState.p1_office = { id: 'p1_pawn', type: PIECE_TYPES.PAWN };
-    G.boardState.p1_rostrum1 = null;
-    G.boardState.p1_rostrum2 = { id: 'p1_heel2', type: PIECE_TYPES.HEEL };
-    G.boardState.p1_seat1 = null;
-    G.boardState.p1_seat2 = null;
-    G.boardState.p1_seat3 = null;
-    G.boardState.p1_seat4 = null;
-    G.boardState.p1_seat5 = { id: 's5', type: PIECE_TYPES.MARK };
-    G.boardState.p1_seat6 = null;
+    G.boardState.p1_0 = { id: 'p1_pawn', type: PIECE_TYPES.PAWN };
+    G.boardState.p1_1 = null;
+    G.boardState.p1_2 = { id: 'p1_heel2', type: PIECE_TYPES.HEEL };
+    G.boardState.p1_3 = null;
+    G.boardState.p1_4 = null;
+    G.boardState.p1_5 = null;
+    G.boardState.p1_6 = null;
+    G.boardState.p1_7 = { id: 's7', type: PIECE_TYPES.MARK };
+    G.boardState.p1_8 = null;
   });
 
   client.updatePlayerID('0');
   client.moves.submitTurnMovesAndTile({
     tileId: '_6-',
     receiverId: '1',
-    moves: [{ type: 'Withdraw', from: 'p1_rostrum2', to: 'p1_seat4' }]
+    moves: [{ type: 'Withdraw', from: 'p1_2', to: 'p1_6' }]
   });
 
   // Receiver accepts, Player 2 challenges an honest play -> Witch Hunt!
@@ -102,20 +102,20 @@ test('Cascading drop after Witch Hunt: Office -> unsupported Rostrum 1 -> owner 
   client.updatePlayerID('2');
   client.moves.challengeTile();
 
-  // Now Player 0 picks Rostrum 1 (whose seats 1-3 are empty -> cascades!)
+  // Now Player 0 picks Rostrum 1 (whose seats 3-5 are empty -> cascades!)
   client.updatePlayerID('0');
-  client.moves.resolveSupportDrop('p1_rostrum1');
+  client.moves.resolveSupportDrop('p1_1');
   let state = client.getState();
   assert.ok(state.G.pendingSupport);
-  assert.equal(state.G.pendingSupport.from, 'p1_rostrum1');
-  assert.deepEqual(state.G.pendingSupport.validDestinations, ['p1_seat1', 'p1_seat2', 'p1_seat3']);
+  assert.equal(state.G.pendingSupport.from, 'p1_1');
+  assert.deepEqual(state.G.pendingSupport.validDestinations, ['p1_3', 'p1_4', 'p1_5']);
 
-  // Owner chooses Seat 3
-  client.moves.resolveSupportDrop('p1_seat3');
+  // Owner chooses Seat 5
+  client.moves.resolveSupportDrop('p1_5');
   state = client.getState();
   assert.equal(state.G.pendingSupport, null);
-  assert.equal(state.G.boardState.p1_rostrum1, null);
-  assert.equal(state.G.boardState.p1_seat3?.id, 'p1_pawn');
+  assert.equal(state.G.boardState.p1_1, null);
+  assert.equal(state.G.boardState.p1_5?.id, 'p1_pawn');
   assert.equal(state.ctx.currentPlayer, '1');
 });
 
@@ -123,10 +123,10 @@ test('Opponent owns unsupported Rostrum piece and chooses seat after Quiet is Ke
   const client = createCampaignClient((G) => {
     G.nextMoverId = '0';
     G.players['0'].hand = ['-3_', '-2+']; // '-3_' is Remove
-    G.boardState.p2_rostrum1 = { id: 'p2_heel', type: PIECE_TYPES.HEEL };
-    G.boardState.p2_seat1 = { id: 'p2_m1', type: PIECE_TYPES.MARK };
-    G.boardState.p2_seat2 = null;
-    G.boardState.p2_seat3 = null;
+    G.boardState.p2_1 = { id: 'p2_heel', type: PIECE_TYPES.HEEL };
+    G.boardState.p2_3 = { id: 'p2_m3', type: PIECE_TYPES.MARK };
+    G.boardState.p2_4 = null;
+    G.boardState.p2_5 = null;
   });
 
   // Player 0 Removes Player 1's last supporting seat Mark
@@ -134,7 +134,7 @@ test('Opponent owns unsupported Rostrum piece and chooses seat after Quiet is Ke
   client.moves.submitTurnMovesAndTile({
     tileId: '-3_',
     receiverId: '2',
-    moves: [{ type: 'Remove', from: 'p2_seat1', to: 'community' }]
+    moves: [{ type: 'Remove', from: 'p2_3', to: 'community' }]
   });
 
   // Not triggered yet during receipt/challenge
@@ -147,16 +147,16 @@ test('Opponent owns unsupported Rostrum piece and chooses seat after Quiet is Ke
   assert.ok(state.G.pendingSupport);
   assert.equal(state.G.pendingSupport.ownerId, '1');
   assert.equal(state.ctx.currentPlayer, '1');
-  assert.deepEqual(state.G.pendingSupport.validDestinations, ['p2_seat1', 'p2_seat2', 'p2_seat3']);
+  assert.deepEqual(state.G.pendingSupport.validDestinations, ['p2_3', 'p2_4', 'p2_5']);
 
-  // Player 1 (owner) chooses Seat 2
+  // Player 1 (owner) chooses Seat 4
   client.updatePlayerID('1');
-  client.moves.resolveSupportDrop('p2_seat2');
+  client.moves.resolveSupportDrop('p2_4');
 
   state = client.getState();
   assert.equal(state.G.pendingSupport, null);
-  assert.equal(state.G.boardState.p2_rostrum1, null);
-  assert.equal(state.G.boardState.p2_seat2?.id, 'p2_heel');
+  assert.equal(state.G.boardState.p2_1, null);
+  assert.equal(state.G.boardState.p2_4?.id, 'p2_heel');
   assert.equal(state.ctx.currentPlayer, '2');
 });
 
@@ -164,22 +164,22 @@ test('AI prefers supported Rostrum over unsupported Rostrum when dropping from O
   const client = createCampaignClient((G) => {
     G.nextMoverId = '0';
     G.players['0'].hand = ['_6-', '-2+'];
-    G.boardState.p1_office = { id: 'p1_pawn', type: PIECE_TYPES.PAWN };
-    G.boardState.p1_rostrum1 = null;
-    G.boardState.p1_rostrum2 = { id: 'p1_heel2', type: PIECE_TYPES.HEEL };
-    G.boardState.p1_seat1 = null;
-    G.boardState.p1_seat2 = null;
-    G.boardState.p1_seat3 = null;
-    G.boardState.p1_seat4 = { id: 's4', type: PIECE_TYPES.MARK };
-    G.boardState.p1_seat5 = null;
-    G.boardState.p1_seat6 = null;
+    G.boardState.p1_0 = { id: 'p1_pawn', type: PIECE_TYPES.PAWN };
+    G.boardState.p1_1 = null;
+    G.boardState.p1_2 = { id: 'p1_heel2', type: PIECE_TYPES.HEEL };
+    G.boardState.p1_3 = null;
+    G.boardState.p1_4 = null;
+    G.boardState.p1_5 = null;
+    G.boardState.p1_6 = { id: 's6', type: PIECE_TYPES.MARK };
+    G.boardState.p1_7 = null;
+    G.boardState.p1_8 = null;
   });
 
   client.updatePlayerID('0');
   client.moves.submitTurnMovesAndTile({
     tileId: '_6-',
     receiverId: '1',
-    moves: [{ type: 'Withdraw', from: 'p1_rostrum2', to: 'p1_seat5' }]
+    moves: [{ type: 'Withdraw', from: 'p1_2', to: 'p1_7' }]
   });
   resolveQuietIsKept(client, '1', '2');
 
@@ -187,5 +187,5 @@ test('AI prefers supported Rostrum over unsupported Rostrum when dropping from O
   const obs = buildBotObservation(state.G, state.ctx, '0');
   const decision = decideAction(obs, {});
   assert.equal(decision.move, 'resolveSupportDrop');
-  assert.equal(decision.args[0], 'p1_rostrum2');
+  assert.equal(decision.args[0], 'p1_2');
 });

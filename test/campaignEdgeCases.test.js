@@ -8,7 +8,10 @@ import { inferMoveType } from '../src/domain/moveRulesUtils.js';
 import { executeBureaucracyActionPayload, getPromotionTargetType, initBureaucracy } from '../src/domain/bureaucracy.js';
 import { appendGameLog, expandHistoryPeek } from '../src/domain/gameLog.js';
 import { enumerateAffordableBureaucracyOptions } from '../src/ai/bureaucracyDecisions.js';
+import { parseLocation, areSeatsAdjacent, areRostrumsAdjacent } from '../src/domain/board.js';
+import { computeHotspots } from '../src/components/hotspots/ComputeHotspots.js';
 import {
+  formatKgnLoc,
   logKgnPhase,
   logKgnCampaignPlay,
   logKgnOutcome,
@@ -145,12 +148,12 @@ describe('campaign edge cases & solo playerView hardening', () => {
         G.players['1'].hand = [];
         G.players['2'].hand = [];
         G.players['0'].bank = [{ tileId: '+9-', faceDown: true }];
-        for (let s = 1; s <= 6; s++) {
-          G.boardState[`p1_seat${s}`] = { id: `m_${s}`, type: 'Mark' };
+        for (let s = 3; s <= 8; s++) {
+          G.boardState[`p1_${s}`] = { id: `m_${s}`, type: 'Mark' };
         }
-        G.boardState.p1_rostrum1 = { id: 'h_1', type: 'Heel' };
-        G.boardState.p1_rostrum2 = { id: 'h_2', type: 'Heel' };
-        G.boardState.p1_office = { id: 'p_1', type: 'Pawn' };
+        G.boardState.p1_1 = { id: 'h_1', type: 'Heel' };
+        G.boardState.p1_2 = { id: 'h_2', type: 'Heel' };
+        G.boardState.p1_0 = { id: 'p_1', type: 'Pawn' };
         return G;
       }
     };
@@ -205,11 +208,11 @@ describe('campaign edge cases & solo playerView hardening', () => {
   it('classifyPlay treats 1-move subset as Honest when that move eliminates the sole target for the 2nd move', () => {
     const boardState = {};
     for (let p = 1; p <= 3; p++) {
-      boardState[`p${p}_office`] = null;
-      boardState[`p${p}_rostrum1`] = { id: `r1_${p}`, type: 'Mark' };
-      boardState[`p${p}_rostrum2`] = { id: `r2_${p}`, type: 'Mark' };
-      for (let s = 1; s <= 6; s++) {
-        boardState[`p${p}_seat${s}`] = (p === 3 && s === 6)
+      boardState[`p${p}_0`] = null;
+      boardState[`p${p}_1`] = { id: `r1_${p}`, type: 'Mark' };
+      boardState[`p${p}_2`] = { id: `r2_${p}`, type: 'Mark' };
+      for (let s = 3; s <= 8; s++) {
+        boardState[`p${p}_${s}`] = (p === 3 && s === 3)
           ? null
           : { id: `m_${p}_${s}`, type: 'Mark' };
       }
@@ -217,22 +220,22 @@ describe('campaign edge cases & solo playerView hardening', () => {
     boardState.community_1 = { id: 'cm_1', type: 'Mark' };
     const community = { marks: 1, heels: 3, pawns: 3 };
 
-    const assistOnly = [{ type: 'Assist', from: 'community_1', to: 'p3_seat6' }];
+    const assistOnly = [{ type: 'Assist', from: 'community_1', to: 'p3_3' }];
     assert.equal(classifyPlay(assistOnly, '+5^', '1', boardState, community, 3), 'Honest');
     assert.equal(classifyPlay([], '+5^', '1', boardState, community, 3), 'Dishonest');
-    assert.equal(classifyPlay([{ type: 'Withdraw', from: 'p2_seat1', to: 'community' }], '+5^', '1', boardState, community, 3), 'Dishonest');
+    assert.equal(classifyPlay([{ type: 'Withdraw', from: 'p2_8', to: 'community' }], '+5^', '1', boardState, community, 3), 'Dishonest');
   });
 
   it('allows Advance to gain a Pawn from community only when no Marks or Heels remain (and respects Max 1 Pawn)', () => {
-    const board = { p1_seat1: null, p1_office: null, community_1: { id: 'cp1', type: 'Pawn' }, community_2: { id: 'ch1', type: 'Heel' } };
+    const board = { p1_3: null, p1_0: null, community_1: { id: 'cp1', type: 'Pawn' }, community_2: { id: 'ch1', type: 'Heel' } };
     // Heel still in community -> Pawn blocked
-    assert.equal(validateSingleMove({ type: 'Advance', from: 'community_1', to: 'p1_seat1' }, '0', board, { marks: 0, heels: 1, pawns: 1 }, 3).valid, false);
+    assert.equal(validateSingleMove({ type: 'Advance', from: 'community_1', to: 'p1_3' }, '0', board, { marks: 0, heels: 1, pawns: 1 }, 3).valid, false);
     // Remove Heel (no Marks or Heels left) -> Pawn allowed
     board.community_2 = null;
-    assert.equal(validateSingleMove({ type: 'Advance', from: 'community_1', to: 'p1_seat1' }, '0', board, { marks: 0, heels: 0, pawns: 1 }, 3).valid, true);
+    assert.equal(validateSingleMove({ type: 'Advance', from: 'community_1', to: 'p1_3' }, '0', board, { marks: 0, heels: 0, pawns: 1 }, 3).valid, true);
     // Already owns a Pawn -> blocked by Max 1 Pawn rule
-    board.p1_office = { id: 'existing_pawn', type: 'Pawn' };
-    assert.equal(validateSingleMove({ type: 'Advance', from: 'community_1', to: 'p1_seat1' }, '0', board, { marks: 0, heels: 0, pawns: 1 }, 3).valid, false);
+    board.p1_0 = { id: 'existing_pawn', type: 'Pawn' };
+    assert.equal(validateSingleMove({ type: 'Advance', from: 'community_1', to: 'p1_3' }, '0', board, { marks: 0, heels: 0, pawns: 1 }, 3).valid, false);
   });
 
   it('initBureaucracy records bureaucracyInitialFunding for all players', () => {
@@ -253,8 +256,10 @@ describe('campaign edge cases & solo playerView hardening', () => {
     const G = {
       numPlayers: 3,
       boardState: {
-        p1_seat1: { id: 'm1', type: 'Mark' },
-        p2_seat1: { id: 'h1', type: 'Heel' }
+        p1_8: { id: 'm1', type: 'Mark' },
+        p2_8: { id: 'h1', type: 'Heel' },
+        p1_0: { id: 'p1', type: 'Pawn' },
+        p1_2: { id: 'h2', type: 'Heel' }
       },
       players: {
         '0': { funding: 18, bureaucracyInitialFunding: 18 },
@@ -264,16 +269,18 @@ describe('campaign edge cases & solo playerView hardening', () => {
       history: []
     };
     logKgnPhase(G, 'campaign');
-    logKgnCampaignPlay(G, '0', '1', [{ type: 'Advance', from: 'community_1', to: 'p1_seat1' }]);
+    logKgnCampaignPlay(G, '0', '1', [{ type: 'Advance', from: 'community_1', to: 'p1_8' }]);
     logKgnOutcome(G, 'Q');
-    logKgnCampaignPlay(G, '1', '2', [{ type: 'Advance', from: 'community_2', to: 'p2_seat1' }]);
+    logKgnCampaignPlay(G, '1', '2', [{ type: 'Advance', from: 'community_2', to: 'p2_8' }]);
     logKgnOutcome(G, 'B', { receiverId: '2', tileId: '+9-' });
-    logKgnSubLine(G, 'Bs1>c');
+    logKgnSubLine(G, 'B8>c');
     logKgnReward(G, '2');
-    logKgnCampaignPlay(G, '2', '0', [{ type: 'Remove', from: 'p1_seat1', to: 'community' }]);
+    logKgnCampaignPlay(G, '2', '0', [{ type: 'Remove', from: 'p1_8', to: 'community' }]);
     logKgnOutcome(G, 'W', { challengerId: '1', tileId: '-3_' });
     logKgnPhase(G, 'bureaucracy');
-    logKgnBureaucracyAction(G, '0', { actionType: 'PROMOTE_SEAT', targetLoc: 'p1_seat1', pieceType: 'Heel' });
+    logKgnBureaucracyAction(G, '0', { actionType: 'PROMOTE_SEAT', targetLoc: 'p1_8', pieceType: 'Heel' });
+    logKgnBureaucracyAction(G, '0', { actionType: 'PROMOTE_ROSTRUM', targetLoc: 'p1_2', pieceType: 'Pawn' });
+    logKgnBureaucracyAction(G, '0', { actionType: 'PROMOTE_OFFICE', targetLoc: 'p1_0', pieceType: 'Pawn' });
     logKgnBureaucracyEnd(G, '0');
     G.winner = '0';
     logKgnResult(G);
@@ -282,10 +289,10 @@ describe('campaign edge cases & solo playerView hardening', () => {
     assert.ok(doc.includes('[Format "KGN 1.0"]'));
     assert.ok(doc.includes('[A "Josh"]'));
     assert.ok(doc.includes('[Result "A"]'));
-    assert.ok(doc.includes('1.A m>As1 @B'));
-    assert.ok(doc.includes('2.B h>Bs1 @C [+9-] !C+2 Bs1>c'));
-    assert.ok(doc.includes('3.C As1>c @A [-3_] ?B'));
-    assert.ok(doc.includes('b1.A(18) As1>h # A'));
+    assert.ok(doc.includes('1.A m>A8 @B'));
+    assert.ok(doc.includes('2.B h>B8 @C [+9-] !C+2 B8>c'));
+    assert.ok(doc.includes('3.C A8>c @A [-3_] ?B'));
+    assert.ok(doc.includes('b1.A(18) A8>h A2>p A0>p # A'));
   });
 
   it('promotes a Mark directly to a Pawn for a single promotion cost when no Heels remain in community', () => {
@@ -297,7 +304,7 @@ describe('campaign edge cases & solo playerView hardening', () => {
     assert.equal(getPromotionTargetType('Mark', { marks: 0, heels: 0, pawns: 0 }, false), null);
 
     // Executing PROMOTE_SEAT / PROMOTE_ROSTRUM / PROMOTE_OFFICE swaps Mark with community Pawn and updates counts
-    for (const [actionType, loc] of [['PROMOTE_SEAT', 'p1_seat1'], ['PROMOTE_ROSTRUM', 'p1_rostrum1'], ['PROMOTE_OFFICE', 'p1_office']]) {
+    for (const [actionType, loc] of [['PROMOTE_SEAT', 'p1_3'], ['PROMOTE_ROSTRUM', 'p1_1'], ['PROMOTE_OFFICE', 'p1_0']]) {
       const G = {
         numPlayers: 3,
         players: { '0': { funding: 18 } },
@@ -320,11 +327,11 @@ describe('campaign edge cases & solo playerView hardening', () => {
       players: { '0': { funding: 6, credibilityNotchesLost: 0 } },
       community: { marks: 0, heels: 0, pawns: 1 },
       boardState: {
-        p1_seat1: { id: 'm1', type: 'Mark' },
+        p1_3: { id: 'm1', type: 'Mark' },
         community_1: { id: 'cp1', type: 'Pawn' }
       }
     }, 'funding');
-    const promo = opts.find(o => o.payload.actionType === 'PROMOTE_SEAT' && o.payload.targetLoc === 'p1_seat1');
+    const promo = opts.find(o => o.payload.actionType === 'PROMOTE_SEAT' && o.payload.targetLoc === 'p1_3');
     assert.ok(promo);
     assert.equal(promo.meta.fromType, 'Mark');
     assert.equal(promo.meta.toType, 'Pawn');
@@ -333,7 +340,7 @@ describe('campaign edge cases & solo playerView hardening', () => {
 
   it('game log snapshots capture hands, banks, and drop zones and respect filterSoloPlayerView', () => {
     const G = {
-      boardState: { p1_seat1: { id: 'm1', type: 'Mark' } },
+      boardState: { p1_3: { id: 'm1', type: 'Mark' } },
       players: {
         '0': { hand: ['+9-', '-1+'], bank: [{ tileId: '^1+', faceDown: true }], credibilityNotchesLost: 1 },
         '1': { hand: ['_8-'], bank: [{ tileId: '+5+', faceDown: true }, { tileId: '-3_', faceDown: false }], credibilityNotchesLost: 0 }
@@ -363,13 +370,51 @@ describe('campaign edge cases & solo playerView hardening', () => {
 
   it('inferMoveType respects stagedMoves when a Withdraw returns a Mark before a Heel Assist', () => {
     const boardAfterWithdraw = {
-      p1_seat1: null,
-      p2_seat2: null,
+      p1_3: null,
+      p2_4: null,
       community_1: { id: 'm_withdrawn', type: 'Mark' },
       community_2: { id: 'h_avail', type: 'Heel' }
     };
-    const staged = [{ type: 'Withdraw', from: 'p1_seat1', to: 'community_1', pieceId: 'm_withdrawn' }];
-    const inferred = inferMoveType('community_2', 'p2_seat2', '0', boardAfterWithdraw, { marks: 1, heels: 1, pawns: 0 }, 3, staged, '+8-', true);
+    const staged = [{ type: 'Withdraw', from: 'p1_3', to: 'community_1', pieceId: 'm_withdrawn' }];
+    const inferred = inferMoveType('community_2', 'p2_4', '0', boardAfterWithdraw, { marks: 1, heels: 1, pawns: 0 }, 3, staged, '+8-', true);
     assert.equal(inferred, 'Assist');
+  });
+
+  it('single-digit domain coordinates (0=office, 1-2=rostrums L/R, 3-8=seats L->R) align across rules, KGN, and 3P/4P/5P hotspots', () => {
+    assert.deepEqual(parseLocation('p1_0'), { domainNum: 1, playerId: '0', type: 'office', index: 0 });
+    assert.deepEqual(parseLocation('p1_1'), { domainNum: 1, playerId: '0', type: 'rostrum', index: 1 });
+    assert.deepEqual(parseLocation('p1_2'), { domainNum: 1, playerId: '0', type: 'rostrum', index: 2 });
+    assert.deepEqual(parseLocation('p2_3'), { domainNum: 2, playerId: '1', type: 'seat', index: 3 });
+    assert.deepEqual(parseLocation('p3_8'), { domainNum: 3, playerId: '2', type: 'seat', index: 8 });
+    assert.equal(parseLocation('p1_office'), null);
+    assert.equal(parseLocation('p1_seat1'), null);
+
+    // KGN formatting
+    assert.equal(formatKgnLoc('p1_0'), 'A0');
+    assert.equal(formatKgnLoc('p1_1'), 'A1');
+    assert.equal(formatKgnLoc('p1_2'), 'A2');
+    assert.equal(formatKgnLoc('p1_8'), 'A8');
+    assert.equal(formatKgnLoc('p3_3'), 'C3');
+    assert.equal(formatKgnLoc('community_1'), 'c');
+
+    // Adjacency (nextP is to the left, prevP is to the right)
+    assert.equal(areSeatsAdjacent('p1_3', 'p1_4', 3), true);
+    assert.equal(areSeatsAdjacent('p1_3', 'p1_5', 3), false);
+    assert.equal(areSeatsAdjacent('p1_3', 'p2_8', 3), true);
+    assert.equal(areSeatsAdjacent('p1_8', 'p3_3', 3), true);
+    assert.equal(areSeatsAdjacent('p1_8', 'p2_3', 3), false);
+    assert.equal(areRostrumsAdjacent('p1_1', 'p1_2', 3), false);
+    assert.equal(areRostrumsAdjacent('p1_1', 'p2_2', 3), true);
+    assert.equal(areRostrumsAdjacent('p1_2', 'p3_1', 3), true);
+
+    // Physical left-to-right verification on bottom-facing domains of 3P (p3), 4P (p3), 5P (p4)
+    for (const [np, bottomDomain] of [[3, 'p3'], [4, 'p3'], [5, 'p4']]) {
+      const hs = computeHotspots(np);
+      const x = (k) => parseFloat(hs[k].left);
+      assert.ok(x(`${bottomDomain}_1`) < x(`${bottomDomain}_2`), `${np}P: left rostrum (1) must be left of right rostrum (2)`);
+      for (let s = 3; s < 8; s++) {
+        assert.ok(x(`${bottomDomain}_${s}`) < x(`${bottomDomain}_${s + 1}`), `${np}P: seat ${s} must be left of seat ${s + 1}`);
+      }
+    }
   });
 });

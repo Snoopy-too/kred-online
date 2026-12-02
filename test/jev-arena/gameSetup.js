@@ -16,11 +16,11 @@ export function makeInitialG(numPlayers, seed) {
   const boardState = {};
   for (let p = 0; p < numPlayers; p++) {
     const domainKey = `p${p + 1}`;
-    boardState[`${domainKey}_office`] = null;
-    boardState[`${domainKey}_rostrum1`] = null;
-    boardState[`${domainKey}_rostrum2`] = null;
-    for (let s = 1; s <= 6; s++) {
-      boardState[`${domainKey}_seat${s}`] = s % 2 === 0
+    boardState[`${domainKey}_0`] = null;
+    boardState[`${domainKey}_1`] = null;
+    boardState[`${domainKey}_2`] = null;
+    for (let s = 3; s <= 8; s++) {
+      boardState[`${domainKey}_${s}`] = s % 2 === 1
         ? { id: `init_m_${domainKey}_s${s}`, type: PIECE_TYPES.MARK }
         : null;
     }

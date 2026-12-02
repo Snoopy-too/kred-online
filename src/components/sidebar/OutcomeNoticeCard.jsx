@@ -25,7 +25,7 @@ export function OutcomeNoticeCard({ notice, getPlayerLabel, waitingLabel = null,
   const showTile = Boolean(meta.showTile && !hideTile && notice.tileIdPlayed && notice.tileIdPlayed !== 'HIDDEN');
   const isSupportOwnerMe = Boolean(pendingSupport && String(pendingSupport.ownerId) === String(playerID));
   const supportFromLabel = pendingSupport ? formatSupportSpot(pendingSupport.from) : '';
-  const supportIsOffice = Boolean(pendingSupport?.from?.endsWith('_office'));
+  const supportIsOffice = Boolean(pendingSupport?.from?.endsWith('_0'));
 
   let detail = '';
   if (notice.type === 'reject') {
@@ -113,7 +113,7 @@ export function SupportDropCard({ G, playerID, getPlayerLabel }) {
 
   const isOwnerMe = String(ps.ownerId) === String(playerID);
   const fromLabel = formatSupportSpot(ps.from);
-  const isOffice = ps.from.endsWith('_office');
+  const isOffice = ps.from.endsWith('_0');
   const ownerName = getPlayerLabel ? getPlayerLabel(ps.ownerId) : `Player ${parseInt(ps.ownerId, 10) + 1}`;
 
   return (

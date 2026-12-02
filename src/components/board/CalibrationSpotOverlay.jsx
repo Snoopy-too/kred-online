@@ -17,9 +17,9 @@ export function CalibrationSpotOverlay({
   getShortLabel
 }) {
   let dotColor = 'red';
-  if (locKey.includes('_office')) dotColor = 'gold';
-  else if (locKey.includes('_rostrum')) dotColor = 'brown';
-  else if (locKey.includes('_seat')) dotColor = 'green';
+  if (locKey.endsWith('_0')) dotColor = 'gold';
+  else if (/^p\d+_[12]$/.test(locKey)) dotColor = 'brown';
+  else if (/^p\d+_[3-8]$/.test(locKey)) dotColor = 'green';
   else if (locKey.includes('_bank')) dotColor = 'blue';
   else if (locKey.includes('_dropTile')) dotColor = 'orange';
   else if (locKey.includes('_cred')) dotColor = '#06b6d4';

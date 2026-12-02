@@ -177,8 +177,8 @@ export function BoardHeaderControls({
     if (locKey.startsWith('community_')) return `COM${locKey.replace('community_', '')}`;
     const [p, typePart = ''] = locKey.split('_');
     const pNum = p.match(/^p(\d+)$/i)?.[1] || p;
-    const map = { office: 'OF', rostrum1: 'R1', rostrum2: 'R2', dropTile: 'DR', cred: 'CR' };
-    const tLabel = map[typePart] || (typePart.startsWith('seat') ? typePart.replace('seat', 'S') : typePart.startsWith('bank') ? typePart.replace('bank', 'BA') : typePart);
+    const map = { dropTile: 'DR', cred: 'CR' };
+    const tLabel = map[typePart] || (typePart.startsWith('bank') ? typePart.replace('bank', 'BA') : typePart);
     return `P${pNum} ${tLabel}`;
   };
 

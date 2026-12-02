@@ -97,10 +97,10 @@ describe('Bot tile memory', () => {
 
     // If Player 0 claims a move whose only unseen matching tile is '^4_', Bot 2 knows Player 1 holds '^4_' -> guaranteed challenge!
     const beforeBoard = makeEmptyBoard();
-    beforeBoard.p1_seat1 = { id: 'm1', type: 'Mark' };
+    beforeBoard.p1_3 = { id: 'm1', type: 'Mark' };
     const afterBoard = structuredClone(beforeBoard);
-    afterBoard.p1_seat1 = null;
-    afterBoard.p1_rostrum1 = { id: 'm1', type: 'Mark' };
+    afterBoard.p1_3 = null;
+    afterBoard.p1_1 = { id: 'm1', type: 'Mark' };
 
     // Pretend only tile '^4_' (or a matching tile) is left in unseenTileIds
     const obsMover0 = {
@@ -122,7 +122,7 @@ describe('Bot tile memory', () => {
         step: 'challenge',
         moverId: '0',
         receiverId: '1',
-        movesMade: [{ type: 'Advance', from: 'p1_seat1', to: 'p1_rostrum1' }],
+        movesMade: [{ type: 'Advance', from: 'p1_3', to: 'p1_1' }],
         backupBoard: beforeBoard,
         backupCommunity: G.community
       }
@@ -143,13 +143,13 @@ describe('Bot tile memory', () => {
       }
     };
     const beforeBoard1 = makeEmptyBoard();
-    beforeBoard1.p2_seat1 = { id: 'm2', type: 'Mark' };
+    beforeBoard1.p2_3 = { id: 'm2', type: 'Mark' };
     const afterBoard1 = structuredClone(beforeBoard1);
-    afterBoard1.p2_seat1 = null;
-    afterBoard1.p2_rostrum1 = { id: 'm2', type: 'Mark' };
+    afterBoard1.p2_3 = null;
+    afterBoard1.p2_1 = { id: 'm2', type: 'Mark' };
     obsMover1.boardState = afterBoard1;
     obsMover1.pendingPlay.backupBoard = beforeBoard1;
-    obsMover1.pendingPlay.movesMade = [{ type: 'Advance', from: 'p2_seat1', to: 'p2_rostrum1' }];
+    obsMover1.pendingPlay.movesMade = [{ type: 'Advance', from: 'p2_3', to: 'p2_1' }];
     // With 1 notch lost and knowing mover 1 holds '^0+' (-20 bonus), bot passes instead of witch-hunting
     assert.equal(decideChallenge(obsMover1, getBotPersona('0'), () => 0.5).move, 'passChallenge');
   });

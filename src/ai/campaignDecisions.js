@@ -71,15 +71,15 @@ function isHonestRemoveUnjustified(cand, obs, botId) {
     const oppId = String(parseInt(match[1], 10) - 1);
 
     if (evaluateDomain(obs.boardState, oppId) >= 75) return false;
-    if (obs.boardState[`${domPrefix}_office`]) return false;
+    if (obs.boardState[`${domPrefix}_0`]) return false;
 
     let oppSeats = 0;
-    for (let s = 1; s <= 6; s++) {
-      if (obs.boardState[`${domPrefix}_seat${s}`]) oppSeats++;
+    for (let s = 3; s <= 8; s++) {
+      if (obs.boardState[`${domPrefix}_${s}`]) oppSeats++;
     }
     if (oppSeats >= 5) return false;
 
-    const upperKeys = [`${domPrefix}_rostrum1`, `${domPrefix}_rostrum2`, `${domPrefix}_office`];
+    const upperKeys = [`${domPrefix}_1`, `${domPrefix}_2`, `${domPrefix}_0`];
     const upperBefore = upperKeys.filter((k) => obs.boardState[k]).length;
     const upperAfter = upperKeys.filter((k) => cand.afterBoard[k]).length;
     if (upperAfter < upperBefore) return false;
@@ -179,7 +179,7 @@ export function decideCampaignMove(obs, persona, rng = Math.random) {
 
     let emptySeatCount = 0;
     for (const k of Object.keys(obs.boardState)) {
-      if (k.includes('_seat') && obs.boardState[k] === null) emptySeatCount++;
+      if (/^p\d+_[3-8]$/.test(k) && obs.boardState[k] === null) emptySeatCount++;
     }
 
     const oppReceivers = validReceivers.filter((id) => id !== botId);

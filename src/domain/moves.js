@@ -78,21 +78,21 @@ export function validateSingleMove(move, moverId, boardState, community, numPlay
         if (!piece) return { valid: false, reason: 'No piece at source seat' };
         if (boardState[to] !== null) return { valid: false, reason: 'Destination rostrum is occupied' };
 
-        // Faction alignment: Seats 1, 2, 3 -> Rostrum 1; Seats 4, 5, 6 -> Rostrum 2
-        const isFaction1Seat = [1, 2, 3].includes(pFrom.index);
-        const isFaction2Seat = [4, 5, 6].includes(pFrom.index);
+        // Faction alignment: Seats 3, 4, 5 -> Rostrum 1 (left); Seats 6, 7, 8 -> Rostrum 2 (right)
+        const isFaction1Seat = [3, 4, 5].includes(pFrom.index);
+        const isFaction2Seat = [6, 7, 8].includes(pFrom.index);
 
         if (pTo.index === 1 && !isFaction1Seat) {
-          return { valid: false, reason: 'Seats 4, 5, and 6 cannot advance to Rostrum 1' };
+          return { valid: false, reason: 'Seats 6, 7, and 8 cannot advance to Rostrum 1' };
         }
         if (pTo.index === 2 && !isFaction2Seat) {
-          return { valid: false, reason: 'Seats 1, 2, and 3 cannot advance to Rostrum 2' };
+          return { valid: false, reason: 'Seats 3, 4, and 5 cannot advance to Rostrum 2' };
         }
 
         // Faction prerequisite: All 3 seats of that faction must be occupied
         const factionSeats = isFaction1Seat
-          ? [`p${pFrom.domainNum}_seat1`, `p${pFrom.domainNum}_seat2`, `p${pFrom.domainNum}_seat3`]
-          : [`p${pFrom.domainNum}_seat4`, `p${pFrom.domainNum}_seat5`, `p${pFrom.domainNum}_seat6`];
+          ? [`p${pFrom.domainNum}_3`, `p${pFrom.domainNum}_4`, `p${pFrom.domainNum}_5`]
+          : [`p${pFrom.domainNum}_6`, `p${pFrom.domainNum}_7`, `p${pFrom.domainNum}_8`];
 
         if (factionSeats.some(s => boardState[s] === null)) {
           return { valid: false, reason: 'All 3 seats of faction must be occupied to Advance to Rostrum' };
@@ -108,8 +108,8 @@ export function validateSingleMove(move, moverId, boardState, community, numPlay
         if (boardState[to] !== null) return { valid: false, reason: 'Office is occupied' };
 
         // Prerequisite: Both Rostrums must be occupied
-        const r1 = `p${pFrom.domainNum}_rostrum1`;
-        const r2 = `p${pFrom.domainNum}_rostrum2`;
+        const r1 = `p${pFrom.domainNum}_1`;
+        const r2 = `p${pFrom.domainNum}_2`;
         if (boardState[r1] === null || boardState[r2] === null) {
           return { valid: false, reason: 'Both rostrums must be occupied to Advance to Office' };
         }
@@ -139,8 +139,8 @@ export function validateSingleMove(move, moverId, boardState, community, numPlay
         if (pTo.domainNum !== pFrom.domainNum) return { valid: false, reason: 'Withdraw must target a seat in your own domain' };
         if (!boardState[from]) return { valid: false, reason: 'Rostrum is empty' };
         if (boardState[to] !== null) return { valid: false, reason: 'Target seat is occupied' };
-        const inFaction1 = pFrom.index === 1 && [1, 2, 3].includes(pTo.index);
-        const inFaction2 = pFrom.index === 2 && [4, 5, 6].includes(pTo.index);
+        const inFaction1 = pFrom.index === 1 && [3, 4, 5].includes(pTo.index);
+        const inFaction2 = pFrom.index === 2 && [6, 7, 8].includes(pTo.index);
         if (!inFaction1 && !inFaction2) {
           return { valid: false, reason: 'Seat must be within the same faction' };
         }

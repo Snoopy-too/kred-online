@@ -75,18 +75,18 @@ describe('bureaucracy guards', () => {
     const g = openG();
     // Player '1' owns p2_* pieces (1-based prefix). Own piece: accepted.
     // (Board position after enforceSupportRule is game physics, not asserted.)
-    g.boardState = { p2_seat1: { type: 'Seat' } };
+    g.boardState = { p2_3: { type: 'Seat' } };
     executeOnlineBureaucracyAction(g, '1',
-      { actionType: 'PROMOTE_SEAT_TO_ROSTRUM', fromLoc: 'p2_seat1', toLoc: 'p2_rostrum1' }, s.fn);
+      { actionType: 'PROMOTE_SEAT_TO_ROSTRUM', fromLoc: 'p2_3', toLoc: 'p2_1' }, s.fn);
     assert.equal(s.calls.length, 1);
     // …but player 0's piece is refused outright: no move, no broadcast.
     const s2 = spy();
     const g2 = openG();
-    g2.boardState = { p1_seat1: { type: 'Seat' } };
+    g2.boardState = { p1_3: { type: 'Seat' } };
     executeOnlineBureaucracyAction(g2, '1',
-      { actionType: 'PROMOTE_SEAT_TO_ROSTRUM', fromLoc: 'p1_seat1', toLoc: 'p1_rostrum1' }, s2.fn);
+      { actionType: 'PROMOTE_SEAT_TO_ROSTRUM', fromLoc: 'p1_3', toLoc: 'p1_1' }, s2.fn);
     assert.equal(s2.calls.length, 0);
-    assert.notEqual(g2.boardState.p1_seat1, null);
+    assert.notEqual(g2.boardState.p1_3, null);
   });
 
   it('allows current-actor bureaucracy action', () => {

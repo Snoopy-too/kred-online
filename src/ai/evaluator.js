@@ -13,8 +13,8 @@ export function evaluateDomain(boardState, playerId) {
   const d = `p${parseInt(pId, 10) + 1}`;
   let score = 0;
 
-  for (let s = 1; s <= 6; s++) {
-    const piece = boardState[`${d}_seat${s}`];
+  for (let s = 3; s <= 8; s++) {
+    const piece = boardState[`${d}_${s}`];
     if (piece) {
       score += 5;
       if (piece.type === PIECE_TYPES.HEEL) score += 1;
@@ -22,14 +22,14 @@ export function evaluateDomain(boardState, playerId) {
   }
 
   for (let r = 1; r <= 2; r++) {
-    const piece = boardState[`${d}_rostrum${r}`];
+    const piece = boardState[`${d}_${r}`];
     if (piece) {
       score += 12;
       if (piece.type === PIECE_TYPES.HEEL) score += 8;
     }
   }
 
-  const office = boardState[`${d}_office`];
+  const office = boardState[`${d}_0`];
   if (office) {
     score += office.type === PIECE_TYPES.PAWN ? 30 : 10;
   }
@@ -48,21 +48,21 @@ export function evaluateDomain(boardState, playerId) {
 export function evaluateProgressionBonus(boardState, playerId) {
   if (!boardState) return 0;
   const d = `p${parseInt(playerId, 10) + 1}`;
-  const office = boardState[`${d}_office`];
+  const office = boardState[`${d}_0`];
   let bonus = 0;
   let occupiedSeats = 0;
   let pawnInSeat = false;
   let pawnInRostrum = false;
 
-  for (let s = 1; s <= 6; s++) {
-    const piece = boardState[`${d}_seat${s}`];
+  for (let s = 3; s <= 8; s++) {
+    const piece = boardState[`${d}_${s}`];
     if (piece) {
       occupiedSeats++;
       if (piece.type === PIECE_TYPES.PAWN) pawnInSeat = true;
     }
   }
   for (let r = 1; r <= 2; r++) {
-    if (boardState[`${d}_rostrum${r}`]?.type === PIECE_TYPES.PAWN) pawnInRostrum = true;
+    if (boardState[`${d}_${r}`]?.type === PIECE_TYPES.PAWN) pawnInRostrum = true;
   }
 
   if (occupiedSeats >= 5) bonus += (occupiedSeats - 4) * 3;
@@ -85,10 +85,10 @@ export function evaluateProgressionBonus(boardState, playerId) {
     (k) => k.startsWith('community_') && boardState[k]?.type === PIECE_TYPES.HEEL
   );
   if (!hasCommHeel) {
-    const f1SeatHeel = [1, 2, 3].some((s) => boardState[`${d}_seat${s}`]?.type === PIECE_TYPES.HEEL);
-    const f2SeatHeel = [4, 5, 6].some((s) => boardState[`${d}_seat${s}`]?.type === PIECE_TYPES.HEEL);
-    if (f1SeatHeel && boardState[`${d}_rostrum1`]?.type === PIECE_TYPES.MARK) bonus -= 8;
-    if (f2SeatHeel && boardState[`${d}_rostrum2`]?.type === PIECE_TYPES.MARK) bonus -= 8;
+    const f1SeatHeel = [3, 4, 5].some((s) => boardState[`${d}_${s}`]?.type === PIECE_TYPES.HEEL);
+    const f2SeatHeel = [6, 7, 8].some((s) => boardState[`${d}_${s}`]?.type === PIECE_TYPES.HEEL);
+    if (f1SeatHeel && boardState[`${d}_1`]?.type === PIECE_TYPES.MARK) bonus -= 8;
+    if (f2SeatHeel && boardState[`${d}_2`]?.type === PIECE_TYPES.MARK) bonus -= 8;
   }
 
   return bonus;

@@ -166,8 +166,8 @@ export function buildGenericCommunityReexecuteFallback(obs, tileId, existingCand
   const myDom = `p${parseInt(mStr, 10) + 1}`;
 
   if (reqMoves.includes(MOVE_TYPES.ADVANCE)) {
-    for (let s = 1; s <= 6; s++) {
-      const m = { type: MOVE_TYPES.ADVANCE, from: 'community', to: `${myDom}_seat${s}` };
+    for (let s = 3; s <= 8; s++) {
+      const m = { type: MOVE_TYPES.ADVANCE, from: 'community', to: `${myDom}_${s}` };
       if (validateSingleMove(m, mStr, obs.boardState, obs.community, obs.numPlayers).valid) {
         commMoves.push(m);
       }
@@ -176,8 +176,8 @@ export function buildGenericCommunityReexecuteFallback(obs, tileId, existingCand
   if (reqMoves.includes(MOVE_TYPES.ASSIST)) {
     for (let p = 0; p < obs.numPlayers; p++) {
       if (String(p) === mStr) continue;
-      for (let s = 1; s <= 6; s++) {
-        const m = { type: MOVE_TYPES.ASSIST, from: 'community', to: `p${p + 1}_seat${s}` };
+      for (let s = 3; s <= 8; s++) {
+        const m = { type: MOVE_TYPES.ASSIST, from: 'community', to: `p${p + 1}_${s}` };
         if (validateSingleMove(m, mStr, obs.boardState, obs.community, obs.numPlayers).valid) {
           commMoves.push(m);
         }
@@ -330,8 +330,8 @@ export function decideFreeAdvance(obs, persona) {
     if (advances.length === 0) {
       if (isMoveTypePossible(MOVE_TYPES.ADVANCE, obs.botId, obs.boardState, obs.community, obs.numPlayers)) {
         const myDom = `p${parseInt(obs.botId, 10) + 1}`;
-        for (let s = 1; s <= 6; s++) {
-          const fallbackAdv = { type: MOVE_TYPES.ADVANCE, from: 'community', to: `${myDom}_seat${s}` };
+        for (let s = 3; s <= 8; s++) {
+          const fallbackAdv = { type: MOVE_TYPES.ADVANCE, from: 'community', to: `${myDom}_${s}` };
           if (validateSingleMove(fallbackAdv, obs.botId, obs.boardState, obs.community, obs.numPlayers).valid) {
             return { move: 'executeFreeAdvance', args: [fallbackAdv] };
           }

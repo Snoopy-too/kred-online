@@ -24,10 +24,10 @@ If two or more players simultaneously hold a winning setup, the game ends in a *
 ## 2. Components & Setup
 
 ### Domain Spatial Structure
-Each player's Domain has 1 **Office** (top), 2 **Rostrums** (middle), and 6 **Seats** (bottom, adjacent to the **Community**).
-- **Faction 1**: Rostrum 1 + Seats 1–3
-- **Faction 2**: Rostrum 2 + Seats 4–6
-- Locations use `p{1..N}_{office|rostrum1|rostrum2|seat1..seat6}`.
+Each player's Domain has 1 **Office** (`0`), 2 **Rostrums** (`1` left, `2` right), and 6 **Seats** (`3`–`8`, left to right, adjacent to the **Community**).
+- **Faction 1 (Left)**: Rostrum `1` + Seats `3`–`5`
+- **Faction 2 (Right)**: Rostrum `2` + Seats `6`–`8`
+- Internal locations use `p{1..N}_{0..8}`; KGN notation uses `{A..E}{0..8}` (e.g. `A0`, `A2`, `A8`).
 
 ### Piece Pools & Starting Placement
 | Players | Marks | Heels | Pawns | Tiles / Player | Blank Tile (`___`) |
@@ -36,7 +36,7 @@ Each player's Domain has 1 **Office** (top), 2 **Rostrums** (middle), and 6 **Se
 | **4P** | 15 | 13 | 4 | 6 | No |
 | **5P** | 18 | 17 | 5 | 5 | Yes (wild) |
 
-- At game start, each player places a **Mark** in every other Seat (Seats **2, 4, 6**). All remaining pieces start in the **Community**.
+- At game start, each player places a **Mark** in every other Seat (Seats **3, 5, 7**). All remaining pieces start in the **Community**.
 - **Max 1 Pawn**: Each player may only ever have **1 Pawn** in their Domain.
 - **Draft (once per match)**: Tiles are dealt evenly; each player picks 1 tile and passes the remainder clockwise (to the player on their left) until all tiles are claimed. Tiles persist across Campaigns (no re-drafting).
 

@@ -60,9 +60,9 @@ export function enumerateAffordableBureaucracyOptions(obs, paymentMode = 'fundin
   }
 
   const promoSpecs = [
-    { actionType: 'PROMOTE_SEAT', locs: [1, 2, 3, 4, 5, 6].map((i) => `${domainPrefix}_seat${i}`) },
-    { actionType: 'PROMOTE_ROSTRUM', locs: [1, 2].map((i) => `${domainPrefix}_rostrum${i}`) },
-    { actionType: 'PROMOTE_OFFICE', locs: [`${domainPrefix}_office`] }
+    { actionType: 'PROMOTE_SEAT', locs: [3, 4, 5, 6, 7, 8].map((i) => `${domainPrefix}_${i}`) },
+    { actionType: 'PROMOTE_ROSTRUM', locs: [1, 2].map((i) => `${domainPrefix}_${i}`) },
+    { actionType: 'PROMOTE_OFFICE', locs: [`${domainPrefix}_0`] }
   ];
 
   for (const spec of promoSpecs) {
@@ -139,7 +139,7 @@ export function scoreBureaucracyOption(obs, option, persona, rng = Math.random) 
   let score = delta.total * 1.4 - meta.paidFunding * 0.4;
 
   if (meta.kind.startsWith('PROMOTE_')) {
-    const officeOccupied = Boolean(obs.boardState?.[`${domainPrefix}_office`]);
+    const officeOccupied = Boolean(obs.boardState?.[`${domainPrefix}_0`]);
     if (meta.toType === PIECE_TYPES.PAWN) {
       if (meta.kind === 'PROMOTE_OFFICE') {
         score += 45;
@@ -148,8 +148,8 @@ export function scoreBureaucracyOption(obs, option, persona, rng = Math.random) 
         if (meta.kind === 'PROMOTE_ROSTRUM') {
           score += 40;
         } else {
-          const seatNum = parseInt(String(meta.loc || '').split('_seat')[1], 10);
-          const rostrumAbove = seatNum <= 3 ? `${domainPrefix}_rostrum1` : `${domainPrefix}_rostrum2`;
+          const seatNum = parseInt(String(meta.loc || '').split('_')[1], 10);
+          const rostrumAbove = seatNum <= 5 ? `${domainPrefix}_1` : `${domainPrefix}_2`;
           score += obs.boardState?.[rostrumAbove] ? 20 : 34;
         }
       } else {

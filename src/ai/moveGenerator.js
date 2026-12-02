@@ -23,14 +23,14 @@ function getTopology(numPlayers) {
   for (let p = 0; p < numPlayers; p++) {
     const d = `p${p + 1}`;
     const pSeats = [];
-    for (let s = 1; s <= 6; s++) {
-      const k = `${d}_seat${s}`;
+    for (let s = 3; s <= 8; s++) {
+      const k = `${d}_${s}`;
       seats.push(k);
       pSeats.push(k);
     }
-    const pRostrums = [`${d}_rostrum1`, `${d}_rostrum2`];
+    const pRostrums = [`${d}_1`, `${d}_2`];
     rostrums.push(...pRostrums);
-    domains.push({ id: String(p), prefix: d, seats: pSeats, rostrums: pRostrums, office: `${d}_office` });
+    domains.push({ id: String(p), prefix: d, seats: pSeats, rostrums: pRostrums, office: `${d}_0` });
   }
 
   const adjSeats = {};
@@ -59,18 +59,18 @@ function cloneBoard(boardState) {
 function needsSupportCascade(boardState, numPlayers) {
   for (let p = 0; p < numPlayers; p++) {
     const d = `p${p + 1}`;
-    if (boardState[`${d}_office`] && !boardState[`${d}_rostrum1`] && !boardState[`${d}_rostrum2`]) {
+    if (boardState[`${d}_0`] && !boardState[`${d}_1`] && !boardState[`${d}_2`]) {
       return true;
     }
     if (
-      boardState[`${d}_rostrum1`] &&
-      !boardState[`${d}_seat1`] && !boardState[`${d}_seat2`] && !boardState[`${d}_seat3`]
+      boardState[`${d}_1`] &&
+      !boardState[`${d}_3`] && !boardState[`${d}_4`] && !boardState[`${d}_5`]
     ) {
       return true;
     }
     if (
-      boardState[`${d}_rostrum2`] &&
-      !boardState[`${d}_seat4`] && !boardState[`${d}_seat5`] && !boardState[`${d}_seat6`]
+      boardState[`${d}_2`] &&
+      !boardState[`${d}_6`] && !boardState[`${d}_7`] && !boardState[`${d}_8`]
     ) {
       return true;
     }
@@ -238,14 +238,14 @@ function isBorderLocation(loc, domains, myIdx) {
   const opp1 = domains[(myIdx + 1) % domains.length];
   const opp2 = domains[(myIdx - 1 + domains.length) % domains.length];
   return (
-    loc === `${opp1.prefix}_seat1` ||
-    loc === `${opp2.prefix}_seat6` ||
-    loc === `${opp1.prefix}_rostrum1` ||
-    loc === `${opp2.prefix}_rostrum2` ||
-    loc === `${myDom.prefix}_seat1` ||
-    loc === `${myDom.prefix}_seat6` ||
-    loc === `${myDom.prefix}_rostrum1` ||
-    loc === `${myDom.prefix}_rostrum2`
+    loc === `${opp1.prefix}_8` ||
+    loc === `${opp2.prefix}_3` ||
+    loc === `${opp1.prefix}_2` ||
+    loc === `${opp2.prefix}_1` ||
+    loc === `${myDom.prefix}_3` ||
+    loc === `${myDom.prefix}_8` ||
+    loc === `${myDom.prefix}_1` ||
+    loc === `${myDom.prefix}_2`
   );
 }
 

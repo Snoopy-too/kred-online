@@ -972,15 +972,17 @@ function getValidReceivers(G2, moverId) {
 function parseLocation(loc) {
   if (!loc) return null;
   if (loc === "community" || loc.startsWith("community_")) return { type: "community" };
-  const match = loc.match(/^p(\d+)_(seat|rostrum|office)(\d+)?$/);
+  const match = loc.match(/^p(\d+)_([0-8])$/);
   if (!match) return null;
   const domainNum = parseInt(match[1], 10);
   const playerId = String(domainNum - 1);
+  const index = parseInt(match[2], 10);
+  const type = index === 0 ? "office" : index <= 2 ? "rostrum" : "seat";
   return {
     domainNum,
     playerId,
-    type: match[2],
-    index: match[3] ? parseInt(match[3], 10) : null
+    type,
+    index
   };
 }
 function getClockwiseOrder(numPlayers) {
@@ -1023,8 +1025,8 @@ function areSeatsAdjacent(locA, locB, numPlayers) {
   }
   const nextP = getNextPlayer(pA.playerId, numPlayers);
   const prevP = getPrevPlayer(pA.playerId, numPlayers);
-  if (pB.playerId === nextP && pA.index === 6 && pB.index === 1) return true;
-  if (pB.playerId === prevP && pA.index === 1 && pB.index === 6) return true;
+  if (pB.playerId === nextP && pA.index === 3 && pB.index === 8) return true;
+  if (pB.playerId === prevP && pA.index === 8 && pB.index === 3) return true;
   return false;
 }
 function areRostrumsAdjacent(locA, locB, numPlayers) {
@@ -1034,8 +1036,8 @@ function areRostrumsAdjacent(locA, locB, numPlayers) {
   if (pA.playerId === pB.playerId) return false;
   const nextP = getNextPlayer(pA.playerId, numPlayers);
   const prevP = getPrevPlayer(pA.playerId, numPlayers);
-  if (pB.playerId === nextP && pA.index === 2 && pB.index === 1) return true;
-  if (pB.playerId === prevP && pA.index === 1 && pB.index === 2) return true;
+  if (pB.playerId === nextP && pA.index === 1 && pB.index === 2) return true;
+  if (pB.playerId === prevP && pA.index === 2 && pB.index === 1) return true;
   return false;
 }
 function findUnsupportedPiece(boardState, numPlayers) {
@@ -1043,17 +1045,17 @@ function findUnsupportedPiece(boardState, numPlayers) {
   for (let p2 = 0; p2 < numPlayers; p2++) {
     const domainKey = `p${p2 + 1}`;
     const ownerId = String(p2);
-    const officeLoc = `${domainKey}_office`;
-    const r1Loc = `${domainKey}_rostrum1`;
-    const r2Loc = `${domainKey}_rostrum2`;
+    const officeLoc = `${domainKey}_0`;
+    const r1Loc = `${domainKey}_1`;
+    const r2Loc = `${domainKey}_2`;
     if (boardState[officeLoc] && !boardState[r1Loc] && !boardState[r2Loc]) {
       return { ownerId, from: officeLoc, validDestinations: [r1Loc, r2Loc] };
     }
-    const r1Seats = [`${domainKey}_seat1`, `${domainKey}_seat2`, `${domainKey}_seat3`];
+    const r1Seats = [`${domainKey}_3`, `${domainKey}_4`, `${domainKey}_5`];
     if (boardState[r1Loc] && r1Seats.every((s2) => !boardState[s2])) {
       return { ownerId, from: r1Loc, validDestinations: r1Seats };
     }
-    const r2Seats = [`${domainKey}_seat4`, `${domainKey}_seat5`, `${domainKey}_seat6`];
+    const r2Seats = [`${domainKey}_6`, `${domainKey}_7`, `${domainKey}_8`];
     if (boardState[r2Loc] && r2Seats.every((s2) => !boardState[s2])) {
       return { ownerId, from: r2Loc, validDestinations: r2Seats };
     }
@@ -1062,10 +1064,10 @@ function findUnsupportedPiece(boardState, numPlayers) {
 }
 function checkVictory(boardState, pId) {
   const domainKey = `p${parseInt(pId, 10) + 1}`;
-  const seatsOccupied = [1, 2, 3, 4, 5, 6].every((i2) => boardState[`${domainKey}_seat${i2}`] !== null);
-  const rostrum1Heel = boardState[`${domainKey}_rostrum1`]?.type === "Heel";
-  const rostrum2Heel = boardState[`${domainKey}_rostrum2`]?.type === "Heel";
-  const officePawn = boardState[`${domainKey}_office`]?.type === "Pawn";
+  const seatsOccupied = [3, 4, 5, 6, 7, 8].every((i2) => boardState[`${domainKey}_${i2}`] !== null);
+  const rostrum1Heel = boardState[`${domainKey}_1`]?.type === "Heel";
+  const rostrum2Heel = boardState[`${domainKey}_2`]?.type === "Heel";
+  const officePawn = boardState[`${domainKey}_0`]?.type === "Pawn";
   return seatsOccupied && rostrum1Heel && rostrum2Heel && officePawn;
 }
 
@@ -1288,15 +1290,15 @@ function validateSingleMove(move, moverId, boardState, community, numPlayers, st
         const piece = boardState[from];
         if (!piece) return { valid: false, reason: "No piece at source seat" };
         if (boardState[to] !== null) return { valid: false, reason: "Destination rostrum is occupied" };
-        const isFaction1Seat = [1, 2, 3].includes(pFrom.index);
-        const isFaction2Seat = [4, 5, 6].includes(pFrom.index);
+        const isFaction1Seat = [3, 4, 5].includes(pFrom.index);
+        const isFaction2Seat = [6, 7, 8].includes(pFrom.index);
         if (pTo.index === 1 && !isFaction1Seat) {
-          return { valid: false, reason: "Seats 4, 5, and 6 cannot advance to Rostrum 1" };
+          return { valid: false, reason: "Seats 6, 7, and 8 cannot advance to Rostrum 1" };
         }
         if (pTo.index === 2 && !isFaction2Seat) {
-          return { valid: false, reason: "Seats 1, 2, and 3 cannot advance to Rostrum 2" };
+          return { valid: false, reason: "Seats 3, 4, and 5 cannot advance to Rostrum 2" };
         }
-        const factionSeats = isFaction1Seat ? [`p${pFrom.domainNum}_seat1`, `p${pFrom.domainNum}_seat2`, `p${pFrom.domainNum}_seat3`] : [`p${pFrom.domainNum}_seat4`, `p${pFrom.domainNum}_seat5`, `p${pFrom.domainNum}_seat6`];
+        const factionSeats = isFaction1Seat ? [`p${pFrom.domainNum}_3`, `p${pFrom.domainNum}_4`, `p${pFrom.domainNum}_5`] : [`p${pFrom.domainNum}_6`, `p${pFrom.domainNum}_7`, `p${pFrom.domainNum}_8`];
         if (factionSeats.some((s2) => boardState[s2] === null)) {
           return { valid: false, reason: "All 3 seats of faction must be occupied to Advance to Rostrum" };
         }
@@ -1307,8 +1309,8 @@ function validateSingleMove(move, moverId, boardState, community, numPlayers, st
         const piece = boardState[from];
         if (!piece) return { valid: false, reason: "No piece at source rostrum" };
         if (boardState[to] !== null) return { valid: false, reason: "Office is occupied" };
-        const r1 = `p${pFrom.domainNum}_rostrum1`;
-        const r2 = `p${pFrom.domainNum}_rostrum2`;
+        const r1 = `p${pFrom.domainNum}_1`;
+        const r2 = `p${pFrom.domainNum}_2`;
         if (boardState[r1] === null || boardState[r2] === null) {
           return { valid: false, reason: "Both rostrums must be occupied to Advance to Office" };
         }
@@ -1332,8 +1334,8 @@ function validateSingleMove(move, moverId, boardState, community, numPlayers, st
         if (pTo.domainNum !== pFrom.domainNum) return { valid: false, reason: "Withdraw must target a seat in your own domain" };
         if (!boardState[from]) return { valid: false, reason: "Rostrum is empty" };
         if (boardState[to] !== null) return { valid: false, reason: "Target seat is occupied" };
-        const inFaction1 = pFrom.index === 1 && [1, 2, 3].includes(pTo.index);
-        const inFaction2 = pFrom.index === 2 && [4, 5, 6].includes(pTo.index);
+        const inFaction1 = pFrom.index === 1 && [3, 4, 5].includes(pTo.index);
+        const inFaction2 = pFrom.index === 2 && [6, 7, 8].includes(pTo.index);
         if (!inFaction1 && !inFaction2) {
           return { valid: false, reason: "Seat must be within the same faction" };
         }
@@ -1755,11 +1757,7 @@ function formatKgnLoc(loc) {
   const p2 = parseLocation(loc);
   if (!p2) return String(loc);
   if (p2.type === "community") return "c";
-  const owner = formatKgnPlayer(p2.playerId);
-  if (p2.type === "office") return `${owner}o`;
-  if (p2.type === "rostrum") return `${owner}r${p2.index}`;
-  if (p2.type === "seat") return `${owner}s${p2.index}`;
-  return String(loc);
+  return `${formatKgnPlayer(p2.playerId)}${p2.index}`;
 }
 function formatKgnMove(move, boardBefore = null, boardAfter = null) {
   if (!move || !move.from || !move.to) return "";
@@ -2859,14 +2857,14 @@ function createKredGame(numPlayers, skipDraft = false, options = {}) {
       const boardState = {};
       for (let p2 = 0; p2 < np; p2++) {
         const domainKey = `p${p2 + 1}`;
-        boardState[`${domainKey}_office`] = null;
-        boardState[`${domainKey}_rostrum1`] = null;
-        boardState[`${domainKey}_rostrum2`] = null;
-        for (let s2 = 1; s2 <= 6; s2++) {
-          if (s2 % 2 === 0) {
-            boardState[`${domainKey}_seat${s2}`] = { id: `init_m_${domainKey}_s${s2}`, type: PIECE_TYPES.MARK };
+        boardState[`${domainKey}_0`] = null;
+        boardState[`${domainKey}_1`] = null;
+        boardState[`${domainKey}_2`] = null;
+        for (let s2 = 3; s2 <= 8; s2++) {
+          if (s2 % 2 === 1) {
+            boardState[`${domainKey}_${s2}`] = { id: `init_m_${domainKey}_s${s2}`, type: PIECE_TYPES.MARK };
           } else {
-            boardState[`${domainKey}_seat${s2}`] = null;
+            boardState[`${domainKey}_${s2}`] = null;
           }
         }
       }

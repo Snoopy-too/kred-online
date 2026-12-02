@@ -85,20 +85,20 @@ export function createKredGame(numPlayers, skipDraft = false, options = {}) {
 
       const config = INITIAL_PIECE_COUNTS[np] || INITIAL_PIECE_COUNTS[3];
 
-      // Initial Board State
+      // Initial Board State (0=Office, 1=Left Rostrum, 2=Right Rostrum, 3..8=Seats left-to-right)
       const boardState = {};
       for (let p = 0; p < np; p++) {
         const domainKey = `p${p + 1}`;
-        boardState[`${domainKey}_office`] = null;
-        boardState[`${domainKey}_rostrum1`] = null;
-        boardState[`${domainKey}_rostrum2`] = null;
+        boardState[`${domainKey}_0`] = null;
+        boardState[`${domainKey}_1`] = null;
+        boardState[`${domainKey}_2`] = null;
 
-        // Seats 2, 4, 6 get Marks; 1, 3, 5 start vacant
-        for (let s = 1; s <= 6; s++) {
-          if (s % 2 === 0) {
-            boardState[`${domainKey}_seat${s}`] = { id: `init_m_${domainKey}_s${s}`, type: PIECE_TYPES.MARK };
+        // Seats 3, 5, 7 get Marks; 4, 6, 8 start vacant
+        for (let s = 3; s <= 8; s++) {
+          if (s % 2 === 1) {
+            boardState[`${domainKey}_${s}`] = { id: `init_m_${domainKey}_s${s}`, type: PIECE_TYPES.MARK };
           } else {
-            boardState[`${domainKey}_seat${s}`] = null;
+            boardState[`${domainKey}_${s}`] = null;
           }
         }
       }
