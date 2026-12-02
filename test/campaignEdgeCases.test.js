@@ -274,14 +274,21 @@ describe('campaign edge cases & solo playerView hardening', () => {
     logKgnCampaignPlay(G, '1', '2', [{ type: 'Advance', from: 'community_2', to: 'p2_8' }]);
     logKgnOutcome(G, 'B', { receiverId: '2', tileId: '+9-' });
     logKgnSubLine(G, 'B8>c');
+    logKgnSubLine(G, '-B5>c');
     logKgnReward(G, '2');
     logKgnCampaignPlay(G, '2', '0', [{ type: 'Remove', from: 'p1_8', to: 'community' }]);
     logKgnOutcome(G, 'W', { challengerId: '1', tileId: '-3_' });
+    logKgnCampaignPlay(G, '0', '2', [{ type: 'Advance', from: 'community_2', to: 'p1_8' }]);
+    logKgnOutcome(G, 'G', { challengerId: '1', tileId: '-4_' });
+    logKgnSubLine(G, 'C7>c');
+    logKgnReward(G, 'B7>h');
     logKgnPhase(G, 'bureaucracy');
     logKgnBureaucracyAction(G, '0', { actionType: 'PROMOTE_SEAT', targetLoc: 'p1_8', pieceType: 'Heel' });
     logKgnBureaucracyAction(G, '0', { actionType: 'PROMOTE_ROSTRUM', targetLoc: 'p1_2', pieceType: 'Pawn' });
     logKgnBureaucracyAction(G, '0', { actionType: 'PROMOTE_OFFICE', targetLoc: 'p1_0', pieceType: 'Pawn' });
     logKgnBureaucracyEnd(G, '0');
+    logKgnPhase(G, 'bureaucracy');
+    logKgnBureaucracyEnd(G, '1');
     G.winner = '0';
     logKgnResult(G);
 
@@ -290,9 +297,11 @@ describe('campaign edge cases & solo playerView hardening', () => {
     assert.ok(doc.includes('[A "Josh"]'));
     assert.ok(doc.includes('[Result "A"]'));
     assert.ok(doc.includes('1.A m>A8 @B'));
-    assert.ok(doc.includes('2.B h>B8 @C [+9-] !C+2 B8>c'));
-    assert.ok(doc.includes('3.C A8>c @A [-3_] ?B'));
-    assert.ok(doc.includes('b1.A(18) A8>h A2>p A0>p # A'));
+    assert.ok(doc.includes('2.B h>B8 @C! [+9-] B8>c -B5>c +2'));
+    assert.ok(doc.includes('3.C A8>c @A B? [-3_]'));
+    assert.ok(doc.includes('4.A m>A8 @C B! [-4_] C7>c +B7>h'));
+    assert.ok(doc.includes('$1.A(18) A8>h A2>p A0>p'));
+    assert.ok(doc.includes('$2.B(12) # A'));
   });
 
   it('promotes a Mark directly to a Pawn for a single promotion cost when no Heels remain in community', () => {
@@ -416,5 +425,38 @@ describe('campaign edge cases & solo playerView hardening', () => {
         assert.ok(x(`${bottomDomain}_${s}`) < x(`${bottomDomain}_${s + 1}`), `${np}P: seat ${s} must be left of seat ${s + 1}`);
       }
     }
+  });
+
+  it('player holding ^0+ starts the next campaign after bureaucracy regardless of previous nextMoverId', () => {
+    const baseGame = createKredGame(3, true);
+    const customGame = {
+      ...baseGame,
+      setup: (args, setupData) => {
+        const G = baseGame.setup(args, setupData);
+        G.nextMoverId = '0';
+        G.players['0'].hand = [];
+        G.players['1'].hand = [];
+        G.players['2'].hand = [];
+        G.players['0'].bank = [{ tileId: '_2+', faceDown: true }];
+        G.players['1'].bank = [{ tileId: '_3+', faceDown: true }];
+        G.players['2'].bank = [{ tileId: '^0+', faceDown: true }];
+        return G;
+      }
+    };
+
+    const client = Client({ game: customGame, numPlayers: 3 });
+    client.start();
+    assert.equal(client.getState().ctx.phase, 'bureaucracy');
+
+    for (let i = 0; i < 3; i++) {
+      const actor = client.getState().ctx.currentPlayer;
+      client.updatePlayerID(actor);
+      client.moves.endBureaucracyTurn();
+    }
+
+    const after = client.getState();
+    assert.equal(after.ctx.phase, 'campaign');
+    assert.equal(after.G.nextMoverId, '2');
+    assert.equal(after.ctx.currentPlayer, '2');
   });
 });

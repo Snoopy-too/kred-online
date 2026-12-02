@@ -166,6 +166,7 @@ export function cleanupBureaucracy(G) {
       G.players[pId].bank = [];
     }
   });
+  G.nextMoverId = Object.keys(G.players).find(pId => G.players[pId].hand?.includes('^0+')) ?? '0';
 
   const prevWinner = G.winner;
   const winners = Object.keys(G.players).filter(pId => checkVictory(G.boardState, pId));

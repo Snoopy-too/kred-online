@@ -28,7 +28,6 @@ export function KredBoard({ G, ctx, moves, playerID, calibrationMode: propCalibr
   const [boardPan, setBoardPan] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
   const panStartRef = useRef(null);
-  const [autoDraftTileId, setAutoDraftTileId] = useState(null);
   const [dismissedOutcomeKey, setDismissedOutcomeKey] = useState('');
   const [peekingHistoryId, setPeekingHistoryId] = useState(null);
   const historyPeek = useMemo(() => expandHistoryPeek(G, peekingHistoryId), [G, peekingHistoryId]);
@@ -135,35 +134,6 @@ export function KredBoard({ G, ctx, moves, playerID, calibrationMode: propCalibr
   const isMyTurn = ctx && String(ctx.currentPlayer) === String(playerID);
   const myPlayer = (G && G.players && G.players[playerID]) || {};
   const hasDraftedThisRound = G?.draftSelectionsThisRound && G.draftSelectionsThisRound[playerID];
-
-  const autoDraftingTileRef = useRef(null);
-  const latestMovesRef = useRef(moves);
-
-  useEffect(() => {
-    latestMovesRef.current = moves;
-  }, [moves]);
-
-  useEffect(() => {
-    if (currentPhase === 'draft' && !hasDraftedThisRound) {
-      const pack = G?.draftPacks?.[playerID] || [];
-      if (pack.length === 1) {
-        const autoTileId = pack[0];
-        if (autoDraftingTileRef.current === autoTileId) return;
-        autoDraftingTileRef.current = autoTileId;
-        setAutoDraftTileId(autoTileId);
-
-        setTimeout(() => {
-          latestMovesRef.current?.selectDraftTile?.(autoTileId);
-          setAutoDraftTileId(null);
-          autoDraftingTileRef.current = null;
-        }, 900);
-
-        return () => {};
-      }
-    }
-    autoDraftingTileRef.current = null;
-    setAutoDraftTileId(null);
-  }, [currentPhase, hasDraftedThisRound, G?.draftPacks?.[playerID]?.length, playerID]);
 
   const [stagedRewardCred, setStagedRewardCred] = useState(false);
 
@@ -334,7 +304,6 @@ export function KredBoard({ G, ctx, moves, playerID, calibrationMode: propCalibr
               playerID={playerID}
               moves={moves}
               hasDraftedThisRound={hasDraftedThisRound}
-              autoDraftTileId={autoDraftTileId}
             />
           )}
 

@@ -13773,7 +13773,6 @@ function logKgnPhase(G2, phase) {
     G2.kgnCampaignCount = (G2.kgnCampaignCount || 0) + 1;
   } else if (phase === "bureaucracy") {
     G2.kgnBureaucracyCount = (G2.kgnBureaucracyCount || 0) + 1;
-    G2.kgnBureaucracyTurnNum = 0;
   }
 }
 function logKgnCampaignPlay(G2, moverId, receiverId, moves = [], boardBefore = null) {
@@ -13794,21 +13793,28 @@ function logKgnOutcome(G2, code, { challengerId = null, receiverId = null, tileI
       }
     }
   }
-  let suffix = "";
-  if (code !== "Q") {
-    const tilePart = tileId ? `[${tileId}]` : "";
-    const mark = code === "W" ? "?" : "!";
-    const actorId = code === "B" ? receiverId ?? entry?.kgnReceiver : challengerId;
-    const actorPart = actorId !== null && actorId !== void 0 ? `${mark}${formatKgnPlayer(actorId)}` : mark;
-    suffix = [tilePart, actorPart].filter(Boolean).join(" ");
-  }
   if (entry) {
-    if (suffix) entry.text = `${entry.text} ${suffix}`;
+    if (code === "B") {
+      entry.text = `${entry.text}!${tileId ? ` [${tileId}]` : ""}`;
+    } else if (code !== "Q") {
+      const mark = code === "W" ? "?" : "!";
+      const actorPart = challengerId !== null && challengerId !== void 0 ? `${formatKgnPlayer(challengerId)}${mark}` : mark;
+      const tilePart = tileId ? `[${tileId}]` : "";
+      const suffix = [actorPart, tilePart].filter(Boolean).join(" ");
+      if (suffix) entry.text = `${entry.text} ${suffix}`;
+    }
     entry.tone = tone;
     entry.kgnResolved = true;
     return;
   }
-  if (suffix) pushKgnLine(G2, suffix, tone);
+  if (code !== "Q") {
+    const mark = code === "W" ? "?" : "!";
+    const actorId = code === "B" ? receiverId : challengerId;
+    const actorPart = actorId !== null && actorId !== void 0 ? `${formatKgnPlayer(actorId)}${mark}` : mark;
+    const tilePart = tileId ? `[${tileId}]` : "";
+    const suffix = [actorPart, tilePart].filter(Boolean).join(" ");
+    if (suffix) pushKgnLine(G2, suffix, tone);
+  }
 }
 function logKgnSubLine(G2, text2, tone = "info") {
   if (!G2 || !text2) return;
@@ -13824,13 +13830,6 @@ function logKgnSubLine(G2, text2, tone = "info") {
 function logKgnReward(G2, reward) {
   if (!G2 || !reward) return;
   const token = reward.startsWith("+") ? reward : `+${reward}`;
-  if (Array.isArray(G2.kgnLines) && G2.kgnLines.length > 0) {
-    const last = G2.kgnLines[G2.kgnLines.length - 1];
-    if (last.kgnKind === "turn" && /![A-Z](?=\s|$)/.test(last.text)) {
-      last.text = last.text.replace(/(![A-Z])(?=\s|$)/, `$1${token}`);
-      return;
-    }
-  }
   logKgnSubLine(G2, token);
 }
 function findOrStartBureaucracyLine(G2, playerId) {
@@ -13843,7 +13842,7 @@ function findOrStartBureaucracyLine(G2, playerId) {
   }
   G2.kgnBureaucracyTurnNum = (G2.kgnBureaucracyTurnNum || 0) + 1;
   const initFund = G2.players?.[playerId]?.bureaucracyInitialFunding ?? G2.players?.[playerId]?.funding ?? 0;
-  return pushKgnLine(G2, `b${G2.kgnBureaucracyTurnNum}.${pTag}(${initFund})`, "info", {
+  return pushKgnLine(G2, `$${G2.kgnBureaucracyTurnNum}.${pTag}(${initFund})`, "info", {
     kgnKind: "bureaucracy",
     kgnPlayer: String(playerId),
     kgnEnded: false
@@ -13902,9 +13901,7 @@ function resolvePlayToBank(G2) {
   };
   appendGameLog(G2, "Quiet is Kept!", "accept");
   logKgnOutcome(G2, "Q");
-  if (!findUnsupportedPiece(G2.boardState, G2.numPlayers)) {
-    applyVictoryCheck(G2, tileIdPlayed);
-  }
+  applyVictoryCheck(G2, tileIdPlayed);
 }
 function finishPendingPlayOrReward(G2) {
   const challengerId = G2.pendingPlay?.successfulChallengerId;
@@ -13948,7 +13945,17 @@ function formatSupportSpot(loc) {
   if (p2.type === "seat") return `Seat ${p2.index}`;
   return loc;
 }
+function hasWinningSetup(G2, tileId) {
+  if (!G2 || !G2.players || tileId === "___") return false;
+  return Object.keys(G2.players).some((p2) => checkVictory(G2.boardState, p2));
+}
 function queuePendingSupport(G2, options = {}) {
+  if (G2.winner) return false;
+  const tileId = options.tileId ?? G2.pendingPlay?.reexecuteTileId ?? G2.pendingPlay?.tileIdPlayed;
+  const isBureaucracyEnd = options.phase === "bureaucracy" && G2.bureaucracyTurnIndex >= (G2.bureaucracyTurnOrder?.length ?? Infinity);
+  if ((options.afterResolve || isBureaucracyEnd) && hasWinningSetup(G2, tileId)) {
+    return false;
+  }
   const unsupported = findUnsupportedPiece(G2.boardState, G2.numPlayers);
   if (!unsupported) return false;
   G2.pendingSupport = {
@@ -14128,6 +14135,7 @@ function cleanupBureaucracy(G2) {
       G2.players[pId].bank = [];
     }
   });
+  G2.nextMoverId = Object.keys(G2.players).find((pId) => G2.players[pId].hand?.includes("^0+")) ?? "0";
   const prevWinner = G2.winner;
   const winners = Object.keys(G2.players).filter((pId) => checkVictory(G2.boardState, pId));
   if (winners.length > 1) G2.winner = "draw";

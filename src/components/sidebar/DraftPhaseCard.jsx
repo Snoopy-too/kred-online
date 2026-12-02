@@ -5,8 +5,7 @@ export function DraftPhaseCard({
   G,
   playerID,
   moves,
-  hasDraftedThisRound,
-  autoDraftTileId
+  hasDraftedThisRound
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedTileId, setSelectedTileId] = useState(null);
@@ -68,12 +67,11 @@ export function DraftPhaseCard({
         ) : (
           <div className="cards-grid" style={{ marginBottom: '12px' }}>
             {(G.draftPacks?.[playerID] || []).map((tileId, idx) => {
-              const isAutoFloating = tileId === autoDraftTileId;
               const isSelectedForSubmission = tileId === selectedTileId && isSubmitting;
               return (
                 <div
                   key={`${tileId}-${idx}`}
-                  className={`tile-card ${isAutoFloating ? 'auto-float-to-hand' : ''} ${isSelectedForSubmission ? 'tile-card-submitting' : ''}`}
+                  className={`tile-card ${isSelectedForSubmission ? 'tile-card-submitting' : ''}`}
                   onClick={() => handleSelectTile(tileId)}
                   style={{ pointerEvents: isSubmitting ? 'none' : 'auto' }}
                 >

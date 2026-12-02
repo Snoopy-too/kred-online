@@ -80,34 +80,6 @@
   transition: all 0.2s ease;
 }
 
-@keyframes floatToHand {
-  0% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: translateY(-70px) scale(1.1);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-150px) scale(0.75);
-    opacity: 0.1;
-  }
-}
-
-.auto-float-to-hand {
-  animation: floatToHand 0.9s cubic-bezier(0.25, 1, 0.5, 1) forwards !important;
-  pointer-events: none !important;
-  position: relative;
-  z-index: 100;
-}
-
-.auto-float-to-hand .tile-svg {
-  border-color: #22c55e !important;
-  box-shadow: 0 0 20px #22c55e, 0 8px 24px rgba(0, 0, 0, 0.6) !important;
-  background-color: #f0fdf4 !important;
-}
-
 /* Re-execute Tile Banner in TurnBuilder */
 .reexecute-tile-banner {
   display: flex;

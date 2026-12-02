@@ -189,3 +189,37 @@ test('AI prefers supported Rostrum over unsupported Rostrum when dropping from O
   assert.equal(decision.move, 'resolveSupportDrop');
   assert.equal(decision.args[0], 'p1_2');
 });
+
+test('Winning setup skips unsupported piece rule and announces winner immediately', () => {
+  const client = createCampaignClient((G) => {
+    G.nextMoverId = '0';
+    G.players['0'].hand = ['-3_', '-2+']; // '-3_' is Remove
+    // Player 0 already has a winning setup
+    G.boardState.p1_0 = { id: 'p1_pawn', type: PIECE_TYPES.PAWN };
+    G.boardState.p1_1 = { id: 'p1_h1', type: PIECE_TYPES.HEEL };
+    G.boardState.p1_2 = { id: 'p1_h2', type: PIECE_TYPES.HEEL };
+    for (let s = 3; s <= 8; s++) {
+      G.boardState[`p1_${s}`] = { id: `p1_m${s}`, type: PIECE_TYPES.MARK };
+    }
+    // Player 1 has a Heel on Rostrum 1 supported only by Seat 3
+    G.boardState.p2_1 = { id: 'p2_heel', type: PIECE_TYPES.HEEL };
+    G.boardState.p2_3 = { id: 'p2_m3', type: PIECE_TYPES.MARK };
+    G.boardState.p2_4 = null;
+    G.boardState.p2_5 = null;
+  });
+
+  // Player 0 removes Player 1's last supporting seat Mark, leaving p2_1 unsupported
+  client.updatePlayerID('0');
+  client.moves.submitTurnMovesAndTile({
+    tileId: '-3_',
+    receiverId: '2',
+    moves: [{ type: 'Remove', from: 'p2_3', to: 'community' }]
+  });
+
+  resolveQuietIsKept(client, '2', '1');
+
+  const state = client.getState();
+  assert.equal(state.G.pendingSupport, null);
+  assert.equal(state.G.winner, '0');
+  assert.deepEqual(state.ctx.gameover, { winner: '0' });
+});

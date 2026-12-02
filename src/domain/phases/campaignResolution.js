@@ -1,4 +1,4 @@
-import { checkVictory, getNextPlayer, findUnsupportedPiece } from '../board.js';
+import { checkVictory, getNextPlayer } from '../board.js';
 import { appendGameLog } from '../gameLog.js';
 import { logKgnOutcome, logKgnResult, logKgnReward } from '../kgn.js';
 
@@ -30,9 +30,7 @@ export function resolvePlayToBank(G) {
   };
   appendGameLog(G, 'Quiet is Kept!', 'accept');
   logKgnOutcome(G, 'Q');
-  if (!findUnsupportedPiece(G.boardState, G.numPlayers)) {
-    applyVictoryCheck(G, tileIdPlayed);
-  }
+  applyVictoryCheck(G, tileIdPlayed);
 }
 
 export function finishPendingPlayOrReward(G) {

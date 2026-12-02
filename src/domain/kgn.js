@@ -59,7 +59,6 @@ export function logKgnPhase(G, phase) {
     G.kgnCampaignCount = (G.kgnCampaignCount || 0) + 1;
   } else if (phase === 'bureaucracy') {
     G.kgnBureaucracyCount = (G.kgnBureaucracyCount || 0) + 1;
-    G.kgnBureaucracyTurnNum = 0;
   }
 }
 
@@ -84,22 +83,28 @@ export function logKgnOutcome(G, code, { challengerId = null, receiverId = null,
     }
   }
 
-  let suffix = '';
-  if (code !== 'Q') {
-    const tilePart = tileId ? `[${tileId}]` : '';
-    const mark = code === 'W' ? '?' : '!';
-    const actorId = code === 'B' ? (receiverId ?? entry?.kgnReceiver) : challengerId;
-    const actorPart = actorId !== null && actorId !== undefined ? `${mark}${formatKgnPlayer(actorId)}` : mark;
-    suffix = [tilePart, actorPart].filter(Boolean).join(' ');
-  }
-
   if (entry) {
-    if (suffix) entry.text = `${entry.text} ${suffix}`;
+    if (code === 'B') {
+      entry.text = `${entry.text}!${tileId ? ` [${tileId}]` : ''}`;
+    } else if (code !== 'Q') {
+      const mark = code === 'W' ? '?' : '!';
+      const actorPart = challengerId !== null && challengerId !== undefined ? `${formatKgnPlayer(challengerId)}${mark}` : mark;
+      const tilePart = tileId ? `[${tileId}]` : '';
+      const suffix = [actorPart, tilePart].filter(Boolean).join(' ');
+      if (suffix) entry.text = `${entry.text} ${suffix}`;
+    }
     entry.tone = tone;
     entry.kgnResolved = true;
     return;
   }
-  if (suffix) pushKgnLine(G, suffix, tone);
+  if (code !== 'Q') {
+    const mark = code === 'W' ? '?' : '!';
+    const actorId = code === 'B' ? receiverId : challengerId;
+    const actorPart = actorId !== null && actorId !== undefined ? `${formatKgnPlayer(actorId)}${mark}` : mark;
+    const tilePart = tileId ? `[${tileId}]` : '';
+    const suffix = [actorPart, tilePart].filter(Boolean).join(' ');
+    if (suffix) pushKgnLine(G, suffix, tone);
+  }
 }
 
 export function logKgnSubLine(G, text, tone = 'info') {
@@ -117,13 +122,6 @@ export function logKgnSubLine(G, text, tone = 'info') {
 export function logKgnReward(G, reward) {
   if (!G || !reward) return;
   const token = reward.startsWith('+') ? reward : `+${reward}`;
-  if (Array.isArray(G.kgnLines) && G.kgnLines.length > 0) {
-    const last = G.kgnLines[G.kgnLines.length - 1];
-    if (last.kgnKind === 'turn' && /![A-Z](?=\s|$)/.test(last.text)) {
-      last.text = last.text.replace(/(![A-Z])(?=\s|$)/, `$1${token}`);
-      return;
-    }
-  }
   logKgnSubLine(G, token);
 }
 
@@ -137,7 +135,7 @@ function findOrStartBureaucracyLine(G, playerId) {
   }
   G.kgnBureaucracyTurnNum = (G.kgnBureaucracyTurnNum || 0) + 1;
   const initFund = G.players?.[playerId]?.bureaucracyInitialFunding ?? G.players?.[playerId]?.funding ?? 0;
-  return pushKgnLine(G, `b${G.kgnBureaucracyTurnNum}.${pTag}(${initFund})`, 'info', {
+  return pushKgnLine(G, `$${G.kgnBureaucracyTurnNum}.${pTag}(${initFund})`, 'info', {
     kgnKind: 'bureaucracy',
     kgnPlayer: String(playerId),
     kgnEnded: false

@@ -1,5 +1,5 @@
 import { INVALID_MOVE } from 'boardgame.io/dist/esm/core.js';
-import { findUnsupportedPiece, parseLocation } from './board.js';
+import { checkVictory, findUnsupportedPiece, parseLocation } from './board.js';
 import { appendGameLog } from './gameLog.js';
 import { logKgnSubLine, formatKgnLoc } from './kgn.js';
 import { applyVictoryCheck, resolvePlayToBank, finishPendingPlayOrReward } from './phases/campaignResolution.js';
@@ -13,7 +13,18 @@ export function formatSupportSpot(loc) {
   return loc;
 }
 
+function hasWinningSetup(G, tileId) {
+  if (!G || !G.players || tileId === '___') return false;
+  return Object.keys(G.players).some(p => checkVictory(G.boardState, p));
+}
+
 export function queuePendingSupport(G, options = {}) {
+  if (G.winner) return false;
+  const tileId = options.tileId ?? G.pendingPlay?.reexecuteTileId ?? G.pendingPlay?.tileIdPlayed;
+  const isBureaucracyEnd = options.phase === 'bureaucracy' && G.bureaucracyTurnIndex >= (G.bureaucracyTurnOrder?.length ?? Infinity);
+  if ((options.afterResolve || isBureaucracyEnd) && hasWinningSetup(G, tileId)) {
+    return false;
+  }
   const unsupported = findUnsupportedPiece(G.boardState, G.numPlayers);
   if (!unsupported) return false;
   G.pendingSupport = {
