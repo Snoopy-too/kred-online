@@ -14074,21 +14074,21 @@ function getBureaucracyActionCost(prices, actionType) {
   if (!prices) return 0;
   return prices[actionType] || 0;
 }
-function logBureaucracyAction(G2, pId, { actionType, targetLoc, subAction, cost, preBoard }) {
+function logBureaucracyAction(G2, pId, { actionType, targetLoc, subAction, cost, preBoard, postBoard, pieceType }) {
+  const resolvedPieceType = pieceType ?? G2.boardState[targetLoc]?.type;
   logKgnBureaucracyAction(G2, pId, {
     actionType,
     targetLoc,
-    pieceType: G2.boardState[targetLoc]?.type,
+    pieceType: resolvedPieceType,
     subAction,
     boardBefore: preBoard,
-    boardAfter: G2.boardState
+    boardAfter: postBoard || G2.boardState
   });
   if (actionType === "RESTORE_CRED") {
     appendGameLog(G2, `Player ${pId} spent K${cost} to restore credibility.`, "info");
   } else if (actionType === "PROMOTE_SEAT" || actionType === "PROMOTE_ROSTRUM" || actionType === "PROMOTE_OFFICE") {
-    const pieceType = G2.boardState[targetLoc]?.type || "piece";
     const spotWord = actionType === "PROMOTE_SEAT" ? "seat" : actionType === "PROMOTE_ROSTRUM" ? "rostrum" : "office";
-    appendGameLog(G2, `Player ${pId} spent K${cost} to Promote to ${pieceType} in ${spotWord}.`, "info");
+    appendGameLog(G2, `Player ${pId} spent K${cost} to Promote to ${resolvedPieceType || "piece"} in ${spotWord}.`, "info");
   } else if (subAction) {
     appendGameLog(G2, `Player ${pId} spent K${cost} to ${formatMoveInfinitive(subAction)}.`, "info");
   }
@@ -14284,7 +14284,15 @@ function createBureaucracyPhase() {
             return INVALID_MOVE;
           }
           player.funding -= cost;
-          appliedLogs.push({ actionType, targetLoc, subAction, cost, preBoard });
+          appliedLogs.push({
+            actionType,
+            targetLoc,
+            subAction,
+            cost,
+            preBoard,
+            postBoard: JSON.parse(JSON.stringify(G2.boardState)),
+            pieceType: G2.boardState[targetLoc]?.type
+          });
           if (subAction) movesMade.push(subAction);
         }
         for (const item of appliedLogs) {

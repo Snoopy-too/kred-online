@@ -228,3 +228,34 @@ test('Challenged dishonest self-play keeps tile face-down (funding) and applies 
   assert.equal(banked?.faceDown, true);
   assert.equal(state.G.players['0'].pendingPenaltyWithdraw, true);
 });
+
+test('submitBureaucracyTurn logs per-action promotion piece types before later moves vacate the spot', () => {
+  const game = createKredGame(3, true);
+  const origSetup = game.setup;
+  game.setup = (args, setupData) => {
+    const G = origSetup(args, setupData);
+    for (const pId of Object.keys(G.players)) {
+      G.players[pId].hand = [];
+      G.players[pId].bank = pId === '0'
+        ? ['+9-', '_8-', '+7-', '_6-'].map((tileId) => ({ tileId, faceDown: true }))
+        : [];
+    }
+    G.boardState.p1_3 = { id: 'm3', type: 'Mark' };
+    G.boardState.p1_4 = { id: 'm4', type: 'Mark' };
+    G.boardState.p1_1 = null;
+    return G;
+  };
+
+  const client = Client({ game, numPlayers: 3 });
+  client.start();
+  client.updatePlayerID('0');
+  client.moves.submitBureaucracyTurn([
+    { actionType: 'PROMOTE_SEAT', targetLoc: 'p1_3' },
+    { actionType: 'PROMOTE_SEAT', targetLoc: 'p1_3' },
+    { actionType: 'BASIC_ACTION', subAction: { type: 'Advance', from: 'p1_3', to: 'p1_1' } }
+  ]);
+
+  const state = client.getState();
+  const kgnLine = state.G.kgnLines[state.G.kgnLines.length - 1]?.text || '';
+  assert.equal(kgnLine, '$1.A(30) A3>h A3>p A3>A1');
+});

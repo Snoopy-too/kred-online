@@ -91,21 +91,21 @@ export function getBureaucracyActionCost(prices, actionType) {
   return prices[actionType] || 0;
 }
 
-function logBureaucracyAction(G, pId, { actionType, targetLoc, subAction, cost, preBoard }) {
+function logBureaucracyAction(G, pId, { actionType, targetLoc, subAction, cost, preBoard, postBoard, pieceType }) {
+  const resolvedPieceType = pieceType ?? G.boardState[targetLoc]?.type;
   logKgnBureaucracyAction(G, pId, {
     actionType,
     targetLoc,
-    pieceType: G.boardState[targetLoc]?.type,
+    pieceType: resolvedPieceType,
     subAction,
     boardBefore: preBoard,
-    boardAfter: G.boardState
+    boardAfter: postBoard || G.boardState
   });
   if (actionType === 'RESTORE_CRED') {
     appendGameLog(G, `Player ${pId} spent K${cost} to restore credibility.`, 'info');
   } else if (actionType === 'PROMOTE_SEAT' || actionType === 'PROMOTE_ROSTRUM' || actionType === 'PROMOTE_OFFICE') {
-    const pieceType = G.boardState[targetLoc]?.type || 'piece';
     const spotWord = actionType === 'PROMOTE_SEAT' ? 'seat' : actionType === 'PROMOTE_ROSTRUM' ? 'rostrum' : 'office';
-    appendGameLog(G, `Player ${pId} spent K${cost} to Promote to ${pieceType} in ${spotWord}.`, 'info');
+    appendGameLog(G, `Player ${pId} spent K${cost} to Promote to ${resolvedPieceType || 'piece'} in ${spotWord}.`, 'info');
   } else if (subAction) {
     appendGameLog(G, `Player ${pId} spent K${cost} to ${formatMoveInfinitive(subAction)}.`, 'info');
   }
@@ -341,7 +341,15 @@ export function createBureaucracyPhase() {
             return INVALID_MOVE;
           }
           player.funding -= cost;
-          appliedLogs.push({ actionType, targetLoc, subAction, cost, preBoard });
+          appliedLogs.push({
+            actionType,
+            targetLoc,
+            subAction,
+            cost,
+            preBoard,
+            postBoard: JSON.parse(JSON.stringify(G.boardState)),
+            pieceType: G.boardState[targetLoc]?.type
+          });
           if (subAction) movesMade.push(subAction);
         }
 
