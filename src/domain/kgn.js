@@ -146,7 +146,12 @@ export function logKgnBureaucracyAction(G, playerId, actionInfo) {
   if (!G) return;
   const entry = findOrStartBureaucracyLine(G, playerId);
   const token = formatKgnBureaucracyAction(actionInfo);
-  if (token) entry.text = `${entry.text} ${token}`;
+  if (!token) return;
+  if (token === '+1' && / \+(\d+)$/.test(entry.text)) {
+    entry.text = entry.text.replace(/ \+(\d+)$/, (_, n) => ` +${Number(n) + 1}`);
+  } else {
+    entry.text = `${entry.text} ${token}`;
+  }
 }
 
 export function logKgnBureaucracyEnd(G, playerId) {

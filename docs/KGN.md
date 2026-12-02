@@ -156,7 +156,7 @@ $1.A(21) +1 A8>h A2>h
 | Token | Meaning |
 |---|---|
 | `$1.A(21)` | Bureaucracy turn 1: Player A starts with 21 funding (3P prices: 3 + 6 + 12 = 21) |
-| `+1` | Restore 1 credibility notch |
+| `+1`, `+2`, `+3` | Restore 1, 2, or 3 credibility notches |
 | `A8>h` | Promote the Mark at `A8` to a **Heel** |
 | `A0>p` | Promote the Heel at `A0` to a **Pawn** |
 | `m>A5`, `C3>c`, … | Purchased Basic or Extra board move (`from>to`) |

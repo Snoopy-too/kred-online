@@ -243,6 +243,7 @@ test('submitBureaucracyTurn logs per-action promotion piece types before later m
     G.boardState.p1_3 = { id: 'm3', type: 'Mark' };
     G.boardState.p1_4 = { id: 'm4', type: 'Mark' };
     G.boardState.p1_1 = null;
+    G.players['0'].credibilityNotchesLost = 3;
     return G;
   };
 
@@ -252,10 +253,13 @@ test('submitBureaucracyTurn logs per-action promotion piece types before later m
   client.moves.submitBureaucracyTurn([
     { actionType: 'PROMOTE_SEAT', targetLoc: 'p1_3' },
     { actionType: 'PROMOTE_SEAT', targetLoc: 'p1_3' },
-    { actionType: 'BASIC_ACTION', subAction: { type: 'Advance', from: 'p1_3', to: 'p1_1' } }
+    { actionType: 'BASIC_ACTION', subAction: { type: 'Advance', from: 'p1_3', to: 'p1_1' } },
+    { actionType: 'RESTORE_CRED' },
+    { actionType: 'RESTORE_CRED' },
+    { actionType: 'RESTORE_CRED' }
   ]);
 
   const state = client.getState();
   const kgnLine = state.G.kgnLines[state.G.kgnLines.length - 1]?.text || '';
-  assert.equal(kgnLine, '$1.A(30) A3>h A3>p A3>A1');
+  assert.equal(kgnLine, '$1.A(30) A3>h A3>p A3>A1 +3');
 });
