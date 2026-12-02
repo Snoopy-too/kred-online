@@ -29,7 +29,13 @@ export function getRemainingAllowedMoveTypes(tileId = '', stagedMoves = [], requ
     const isMove1Self = selfMoves.includes(move1Type);
 
     const requiredCategory = isMove1Self ? otherMoves : selfMoves;
-    allowed = allowed.filter(type => requiredCategory.includes(type));
+    const forbiddenPartner = {
+      [MOVE_TYPES.REMOVE]: MOVE_TYPES.WITHDRAW,
+      [MOVE_TYPES.WITHDRAW]: MOVE_TYPES.REMOVE,
+      [MOVE_TYPES.INFLUENCE]: MOVE_TYPES.ORGANIZE,
+      [MOVE_TYPES.ORGANIZE]: MOVE_TYPES.INFLUENCE
+    }[move1Type];
+    allowed = allowed.filter(type => requiredCategory.includes(type) && type !== forbiddenPartner);
   } else if (stagedMoves.length >= 2) {
     return [];
   }

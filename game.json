@@ -1,13 +1,17 @@
 {
   "id": "kred",
   "name": "KRED",
-  "description": "Multiplayer board game of deception, political influence, and strategy.",
+  "description": "Multiplayer abstract strategy game of influence, collusion and deception.",
   "playerCounts": [3, 4, 5],
   "minPlayers": 3,
   "maxPlayers": 5,
   "version": "2.0.0",
   "status": "active",
-  "author": "The Flying Dutchmen",
+  "studio": "The Flying Dutchmen",
+  "designer": "Josh (Scout) Nishikawa",
+  "engineer": "Cody (Coaster) Baldwin",
+  "developer": "Fidel (Chef) Montoya",
+  "producer": "Richard (Skull) Telfer",
   "toolbar": {
     "logo": {
       "src": "images/logo.png",
@@ -30,10 +34,7 @@
     "newGame": false
   },
   "tags": [
-    "strategy",
-    "bluffing",
-    "board",
-    "political"
+    "multi-player", "language independent", "abstract", "strategy", "bluffing", "memory", "deduction", "board", "political"
   ],
   "options": [
     {

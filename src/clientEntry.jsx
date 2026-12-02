@@ -7,10 +7,12 @@ import { KredBoard } from './KredBoard.jsx';
 import { TableStagingOverlay } from './components/modals/TableStagingOverlay.jsx';
 import { setModalPortalRoot } from './components/modals/AdminModal.jsx';
 import './styles/base.css';
-import './styles/board.css';
-import './styles/controls.css';
+import './styles/board-canvas.css';
+import './styles/board-calibration.css';
+import './styles/controls-layout.css';
+import './styles/controls-components.css';
+import './styles/controls-modals.css';
 import './styles/hand.css';
-import './index.css';
 
 function isUserAdmin(user) {
   if (!user) return false;

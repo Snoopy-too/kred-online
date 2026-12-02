@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 export const PIECE_TYPES = {
   MARK: 'Mark',
   HEEL: 'Heel',
@@ -55,23 +53,23 @@ export const BUREAUCRACY_PRICES = {
   5: { PROMOTE_OFFICE: 6, EXTRA_ACTION: 5, PROMOTE_ROSTRUM: 4, BASIC_ACTION: 3, PROMOTE_SEAT: 2, RESTORE_CRED: 1 }
 };
 
-// Zod Validation Schemas
-export const MoveActionSchema = z.object({
-  type: z.enum([
-    MOVE_TYPES.ADVANCE,
-    MOVE_TYPES.WITHDRAW,
-    MOVE_TYPES.ORGANIZE,
-    MOVE_TYPES.REMOVE,
-    MOVE_TYPES.INFLUENCE,
-    MOVE_TYPES.ASSIST
-  ]),
-  from: z.string(),
-  to: z.string(),
-  pieceId: z.string().optional()
-});
+const VALID_MOVE_TYPES = new Set(Object.values(MOVE_TYPES));
 
-export const TurnSubmissionSchema = z.object({
-  tileId: z.string(),
-  receiverId: z.string(),
-  moves: z.array(MoveActionSchema).max(2)
-});
+export const TurnSubmissionSchema = {
+  safeParse(payload) {
+    if (!payload || typeof payload !== 'object') return { success: false, error: 'Invalid payload' };
+    const { tileId, receiverId, moves } = payload;
+    if (typeof tileId !== 'string' || typeof receiverId !== 'string' || !Array.isArray(moves) || moves.length > 2) {
+      return { success: false, error: 'Invalid turn fields' };
+    }
+    for (const m of moves) {
+      if (!m || typeof m !== 'object' || !VALID_MOVE_TYPES.has(m.type) || typeof m.from !== 'string' || typeof m.to !== 'string') {
+        return { success: false, error: 'Invalid move action' };
+      }
+      if (m.pieceId !== undefined && typeof m.pieceId !== 'string') {
+        return { success: false, error: 'Invalid pieceId' };
+      }
+    }
+    return { success: true, data: { tileId, receiverId, moves } };
+  }
+};

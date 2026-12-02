@@ -189,60 +189,6 @@
   margin-bottom: 8px;
 }
 
-.turn-steps-container {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
-.step-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: #261f1a;
-  border: 1px solid var(--border-color);
-  transition: all 0.2s ease;
-}
-
-.step-num {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #3d3028;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.step-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-main);
-}
-
-.staged-moves-summary {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
-.staged-move-badge {
-  font-size: 10px;
-  font-weight: 600;
-  color: #22c55e;
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px dashed #22c55e;
-  padding: 3px 8px;
-  border-radius: 4px;
-}
-
 .turn-actions-row {
   display: flex;
   gap: 8px;

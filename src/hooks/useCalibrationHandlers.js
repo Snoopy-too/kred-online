@@ -1,13 +1,6 @@
 import { useState, useEffect } from 'react';
 import { DEFAULT_PERSPECTIVE_OFFSETS } from '../components/board/perspectiveUtils.js';
 import {
-  loadLocalCalibrationCache,
-  syncCalibrationFromDb,
-  persistDraft,
-  resetDraft,
-  importCalibrationJson
-} from '../components/board/calibrationStorageUtils.js';
-import {
   calculateRotatedSpots,
   calculateExactAngleSpots,
   calculateScaledSpots,
@@ -67,24 +60,16 @@ export function useCalibrationHandlers(numPlayers, propCalibrationMode, baseHots
   }, [numPlayers]);
 
   const handleSaveDraft = async () => {
-    try {
-      const msg = await persistDraft(numPlayers, calibratedPositions, perspectiveOffsets, localStorageKey, offsetStorageKey);
-      setDraftSavedMsg(msg);
-      setTimeout(() => setDraftSavedMsg(''), 3500);
-    } catch (err) {
-      console.error('Failed to sync calibration:', err);
-      setDraftSavedMsg('❌ Save error');
-      setTimeout(() => setDraftSavedMsg(''), 3000);
-    }
+    setDraftSavedMsg('Use Copy JSON to export calibration coordinates.');
+    setTimeout(() => setDraftSavedMsg(''), 3500);
   };
 
   const handleResetDraft = async () => {
     try {
-      const msg = await resetDraft(numPlayers, localStorageKey, offsetStorageKey);
-      setDraftSavedMsg(msg);
-    } catch (err) {
-      console.error('Failed to clear database calibration:', err);
-    }
+      localStorage.removeItem(localStorageKey);
+      localStorage.removeItem(offsetStorageKey);
+    } catch {}
+    setDraftSavedMsg('🗑️ Calibration Reset to Master Defaults!');
     setCalibratedPositions({});
     setPerspectiveOffsets(DEFAULT_PERSPECTIVE_OFFSETS[numPlayers] || {});
     setSelectedCalibrateKeys([]);
@@ -101,10 +86,13 @@ export function useCalibrationHandlers(numPlayers, propCalibrationMode, baseHots
 
   const handleImportJson = async (jsonString) => {
     try {
-      const { nextHotspots, nextOffsets, dbSynced } = await importCalibrationJson(jsonString, numPlayers, localStorageKey, offsetStorageKey);
+      const parsed = typeof jsonString === 'string' ? JSON.parse(jsonString) : jsonString;
+      if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON object');
+      const nextHotspots = (parsed.hotspots && typeof parsed.hotspots === 'object') ? parsed.hotspots : parsed;
+      const nextOffsets = (parsed.perspectiveOffsets && typeof parsed.perspectiveOffsets === 'object') ? parsed.perspectiveOffsets : {};
       if (Object.keys(nextHotspots).length > 0) setCalibratedPositions(nextHotspots);
       if (Object.keys(nextOffsets).length > 0) setPerspectiveOffsets(nextOffsets);
-      setDraftSavedMsg(dbSynced ? '📥 Calibration Imported & Saved to DB!' : '📥 Calibration Imported & Saved locally!');
+      setDraftSavedMsg('📥 Calibration Imported!');
       setTimeout(() => setDraftSavedMsg(''), 3500);
       return true;
     } catch (err) {

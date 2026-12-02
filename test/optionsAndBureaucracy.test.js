@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Client } from 'boardgame.io/dist/esm/client.js';
 import { createKredGame, filterSoloPlayerView } from '../src/game.js';
+import { validateMoveCombination } from '../src/domain/moves.js';
+import { getRemainingAllowedMoveTypes } from '../src/domain/moveRulesUtils.js';
+import { MOVE_TYPES } from '../src/domain/types.js';
 import { TILES } from '../src/domain/types.js';
 
 function runServerSetup(setupData = {}, numPlayers = 3) {
@@ -166,4 +169,62 @@ test('Expert Mode last-tile drop stays in campaign until finished and challenged
   state = client.getState();
   assert.equal(state.G.players['1'].bank.some(b => b.tileId === lastTile), true);
   assert.equal(state.ctx.phase, 'bureaucracy');
+});
+
+test('Remove+Withdraw and Influence+Organize are disallowed as illegal move combinations', () => {
+  const game = createKredGame(3, true);
+  const G = game.setup({ ctx: { numPlayers: 3 }, random: { Shuffle: (a) => [...a] } });
+  assert.equal(
+    validateMoveCombination(
+      [
+        { type: MOVE_TYPES.REMOVE, from: 'p2_seat2', to: 'community' },
+        { type: MOVE_TYPES.WITHDRAW, from: 'p1_seat2', to: 'community' }
+      ],
+      '0',
+      G.boardState,
+      G.community,
+      3
+    ).valid,
+    false
+  );
+  assert.equal(
+    validateMoveCombination(
+      [
+        { type: MOVE_TYPES.INFLUENCE, from: 'p2_seat2', to: 'p2_seat1' },
+        { type: MOVE_TYPES.ORGANIZE, from: 'p1_seat2', to: 'p1_seat1' }
+      ],
+      '0',
+      G.boardState,
+      G.community,
+      3
+    ).valid,
+    false
+  );
+  assert.equal(getRemainingAllowedMoveTypes('', [{ type: MOVE_TYPES.REMOVE }]).includes(MOVE_TYPES.WITHDRAW), false);
+  assert.equal(getRemainingAllowedMoveTypes('', [{ type: MOVE_TYPES.INFLUENCE }]).includes(MOVE_TYPES.ORGANIZE), false);
+});
+
+test('Challenged dishonest self-play keeps tile face-down (funding) and applies penalty withdraw at 0 cred', () => {
+  const game = createKredGame(3, true);
+  const origSetup = game.setup;
+  game.setup = (args, setupData) => {
+    const G = origSetup(args, setupData);
+    G.players['0'].hand = ['_6-', '_2+']; // '_6-' is Withdraw; playing 0 moves is Dishonest
+    G.players['0'].credibilityNotchesLost = 3; // 0 credibility
+    G.players['1'].hand = [];
+    G.players['2'].hand = [];
+    G.nextMoverId = '0';
+    return G;
+  };
+  const client = Client({ game, numPlayers: 3 });
+  client.start();
+  client.moves.submitTurnMovesAndTile({ tileId: '_6-', receiverId: '0', moves: [] });
+  let state = client.getState();
+  assert.equal(state.G.pendingPlay?.step, 'challenge');
+
+  client.moves.challengeTile();
+  state = client.getState();
+  const banked = state.G.players['0'].bank.find(b => b.tileId === '_6-');
+  assert.equal(banked?.faceDown, true);
+  assert.equal(state.G.players['0'].pendingPenaltyWithdraw, true);
 });

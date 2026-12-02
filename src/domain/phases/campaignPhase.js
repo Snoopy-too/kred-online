@@ -304,7 +304,7 @@ export function createCampaignPhase() {
           G.community = backupCommunity;
 
           const isSelfPlay = String(receiverId) === String(moverId);
-          const receiverHadNoWhistle = !isSelfPlay && (G.players[receiverId]?.credibilityNotchesLost || 0) >= 3;
+          const receiverKeepsFunding = isSelfPlay || (G.players[receiverId]?.credibilityNotchesLost || 0) >= 3;
           if (G.players[moverId].credibilityNotchesLost < 3) {
             G.players[moverId].credibilityNotchesLost++;
           } else {
@@ -317,7 +317,7 @@ export function createCampaignPhase() {
             G.players[receiverId].credibilityNotchesLost++;
           }
 
-          G.players[receiverId].bank.push({ tileId: tileIdPlayed, faceDown: receiverHadNoWhistle });
+          G.players[receiverId].bank.push({ tileId: tileIdPlayed, faceDown: receiverKeepsFunding });
 
           G.pendingPlay.reexecuteTileId = tileIdPlayed;
           G.pendingPlay.nextMoverId = receiverId;

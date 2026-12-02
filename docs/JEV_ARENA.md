@@ -1,9 +1,9 @@
 # Jev-driven arena on the kred2.0 engine: executor sweep + two-browser walk
 
 Two harnesses, one picker (`test/jev-arena/jevPicker.js`). The engine sweep
-plays headless games through the LIVE `executeOnline*` executors in
-`src/domain/onlineEngine.js`; the browser walk plays the real UI in two
-synced contexts against `npm run dev`. Both treat Jev as an unreliable
+plays headless games through the `executeOnline*` executors in
+`test/jev-arena/onlineEngine.js`; the browser walk plays the real UI in two
+synced contexts against the lobby server. Both treat Jev as an unreliable
 advisor: every failure falls back to seeded randomness and never throws.
 
 Ported from the `feature/jev-arena-tests` reference arena (which targeted the

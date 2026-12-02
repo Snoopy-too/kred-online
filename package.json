@@ -4,23 +4,19 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build-module.mjs",
-    "build:module": "node scripts/build-module.mjs",
-    "build:server": "node scripts/build-server-game.mjs",
-    "build:all": "node scripts/build-server-game.mjs && node scripts/build-module.mjs",
+    "build": "node scripts/build.mjs --client",
+    "build:module": "node scripts/build.mjs --client",
+    "build:server": "node scripts/build.mjs --server",
+    "build:all": "node scripts/build.mjs",
     "test": "node --test \"test/**/*.test.js\"",
     "arena": "node test/jev-arena/cli.js"
   },
   "dependencies": {
     "boardgame.io": "^0.50.2",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "zod": "^3.22.4"
+    "react-dom": "^18.2.0"
   },
   "devDependencies": {
-    "@types/react": "^18.2.55",
-    "@types/react-dom": "^18.2.19",
-    "@vitejs/plugin-react": "^4.2.1",
-    "vite": "^5.1.4"
+    "esbuild": "^0.21.5"
   }
 }

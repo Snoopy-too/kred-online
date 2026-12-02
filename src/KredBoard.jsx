@@ -9,8 +9,7 @@ import { SvgBoardCanvas } from './components/board/SvgBoardCanvas.jsx';
 import { HandsPanel } from './components/sidebar/HandsPanel.jsx';
 import { GameLogPanel } from './components/sidebar/GameLogPanel.jsx';
 import { MatchStatsCard } from './components/sidebar/MatchStatsCard.jsx';
-import { SupportDropCard } from './components/sidebar/SupportDropCard.jsx';
-import { OutcomeNoticeCard, isSupportedOutcomeNotice } from './components/sidebar/OutcomeNoticeCard.jsx';
+import { OutcomeNoticeCard, SupportDropCard, isSupportedOutcomeNotice } from './components/sidebar/OutcomeNoticeCard.jsx';
 import { useCalibrationHandlers } from './hooks/useCalibrationHandlers.js';
 import { getPerspectiveRotation } from './components/board/perspectiveUtils.js';
 import { getPendingPlayActivePlayer } from './domain/board.js';
@@ -18,13 +17,13 @@ import { useBureaucracyBoard } from './hooks/useBureaucracyBoard.js';
 import { DraftPhaseCard } from './components/sidebar/DraftPhaseCard.jsx';
 import { BoardHeaderControls } from './components/board/BoardHeaderControls.jsx';
 import { getBoardImageUrl } from './utils/assets.js';
-import { useBoardScale } from './hooks/useBoardScale.js';
 import { useStagedMoves } from './hooks/useStagedMoves.js';
 import { useTurnReplayAnimation } from './hooks/useTurnReplayAnimation.js';
 
 export function KredBoard({ G, ctx, moves, playerID, calibrationMode: propCalibrationMode, isSolo = false, isAdmin = false, onToggleCalibration = null, botIds = [], playerNames = [] }) {
 
-  const { zoomLevel, autoScale } = useBoardScale();
+  const zoomLevel = 1;
+  const autoScale = 1;
   const [boardZoom, setBoardZoom] = useState(1);
   const [boardPan, setBoardPan] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);

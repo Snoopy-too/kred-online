@@ -2,12 +2,12 @@
  * Asset URL helper: resolves asset paths with correct base URL across
  * standalone dev/preview, lobby subpath hosting, and static deployments.
  */
+const BASE_URL = '/game_modules/kred/';
+
 export function getAssetUrl(path) {
   if (!path) return '';
   const cleanPath = path.startsWith('/') ? path.slice(1) : path;
-  const base = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL) ? import.meta.env.BASE_URL : './';
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  return `${normalizedBase}${cleanPath}`;
+  return `${BASE_URL}${cleanPath}`;
 }
 
 export function getTileImageUrl(tileId) {

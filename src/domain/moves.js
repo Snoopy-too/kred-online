@@ -323,6 +323,18 @@ export function validateMoveCombination(moves, moverId, boardState, community, n
     };
   }
 
+  // Illegal combinations: no tile in the deck combines Remove+Withdraw or Influence+Organize
+  const pair = new Set([moves[0].type, moves[1].type]);
+  if (
+    (pair.has(MOVE_TYPES.REMOVE) && pair.has(MOVE_TYPES.WITHDRAW)) ||
+    (pair.has(MOVE_TYPES.INFLUENCE) && pair.has(MOVE_TYPES.ORGANIZE))
+  ) {
+    return {
+      valid: false,
+      reason: 'No tile combines Remove with Withdraw or Influence with Organize'
+    };
+  }
+
   return { valid: true };
 }
 
