@@ -33,6 +33,12 @@
     "saveLoad": true,
     "newGame": false
   },
+  "cardLinks": [
+    {
+      "label": "Analysis Board",
+      "url": "analysis.html"
+    }
+  ],
   "tags": [
     "multi-player", "language independent", "abstract", "strategy", "bluffing", "memory", "deduction", "board", "political"
   ],

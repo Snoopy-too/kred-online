@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { applyMoveToState } from '../domain/moves.js';
 
 function getSpotCoords(spotKey, activeHotspots) {
@@ -191,14 +191,22 @@ export function useTurnReplayAnimation(G, activeHotspots, getPlayerLabel, player
     runMoveStep(0);
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const pendingPlay = G?.pendingPlay;
-    if (!pendingPlay || !pendingPlay.movesMade || pendingPlay.movesMade.length === 0) {
+    if (!pendingPlay) {
+      lastReplayedPlayKeyRef.current = null;
+      if (!G?.lastBureaucracyReplay) {
+        clearTimers();
+        finishReplay();
+      }
+      return;
+    }
+    if (!pendingPlay.movesMade || pendingPlay.movesMade.length === 0) {
       return;
     }
 
     // Only auto-replay once per unique play (never repeat when step changes receipt -> challenge -> reexecute)
-    const playKey = `${pendingPlay.moverId}_${pendingPlay.receiverId}_${JSON.stringify(pendingPlay.movesMade)}`;
+    const playKey = `${pendingPlay._animSeq ?? ''}_${pendingPlay.moverId}_${pendingPlay.receiverId}_${JSON.stringify(pendingPlay.movesMade)}`;
     if (lastReplayedPlayKeyRef.current === playKey) {
       return;
     }
@@ -219,9 +227,13 @@ export function useTurnReplayAnimation(G, activeHotspots, getPlayerLabel, player
     runPieceMoveSequence(pendingPlay, true);
   }, [G?.pendingPlay, playerID]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const bReplay = G?.lastBureaucracyReplay;
     if (!bReplay || !bReplay.movesMade || bReplay.movesMade.length === 0) {
+      if (!G?.pendingPlay) {
+        clearTimers();
+        finishReplay();
+      }
       return;
     }
     if (lastBureaucracySeqRef.current === bReplay.seq) {

@@ -62,6 +62,16 @@ if (!onlyServer) {
       if (fs.existsSync(tmpCss)) {
         fs.renameSync(tmpCss, path.join(kredDir, 'style.css'));
       }
+    }),
+    esbuild.build({
+      entryPoints: [path.join(kredDir, 'src/analysisEntry.jsx')],
+      bundle: true,
+      minify: true,
+      format: 'iife',
+      jsx: 'automatic',
+      define: { 'process.env.NODE_ENV': '"production"' },
+      outfile: path.join(kredDir, 'analysis.js'),
+      logLevel: 'info'
     })
   );
 }
